@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeciNexo - Rellano | Red Social Vecinal y Servicios Locales</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+            },
+            coral: {
+              400: '#FB7185',
+              500: '#F43F5E',
+            },
+            canvas: '#EBF1F5'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #EBF1F5;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Ocultar barra de desplazamiento en carruseles horizontales manteniendo scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Animación suave para modales y tarjetas */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    /* Borde degradado para historias */
+    .story-ring {
+      background: linear-gradient(135deg, #0D9488 0%, #FB7185 100%);
+      padding: 2.5px;
+    }
+    .story-ring-seen {
+      background: #CBD5E1;
+      padding: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-16 md:pb-0">
+
+  <!-- ==================== CABECERA SUPERIOR (HEADER) ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Logo VeciNexo + Subtítulo Rellano -->
+      <a href="#" onclick="switchTab('inicio'); return false;" class="flex items-center gap-2.5 shrink-0 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <!-- Icono 'V' estilizada -->
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5l8 14 8-14" />
+            <circle cx="12" cy="6" r="1.5" fill="#FB7185" stroke="none" />
+          </svg>
+        </div>
+        <div class="flex flex-col leading-none">
+          <span class="text-xl font-extrabold tracking-tight text-slate-900">
+            Veci<span class="text-brand-600">Nexo</span>
+          </span>
+          <span class="text-[11px] font-semibold tracking-wider uppercase text-brand-700 mt-0.5 text-right">
+            Rellano
+          </span>
+        </div>
+      </a>
+
+      <!-- Barra de Búsqueda Central (Escritorio) -->
+      <div class="hidden md:flex flex-1 max-w-md mx-4">
+        <div class="relative w-full">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input 
+            type="text" 
+            id="desktop-search"
+            oninput="handleSearch(this.value)"
+            placeholder="Buscar publicaciones, vecinos o anuncios..." 
+            class="w-full pl-10 pr-4 py-2 bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-brand-500 rounded-xl text-sm text-slate-800 placeholder-slate-400 outline-none transition-all"
+          />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Acciones Derecha (Escritorio: Login / Sign Up o Perfil activo) -->
+      <div class="hidden md:flex items-center gap-2.5" id="desktop-auth-area">
+        <!-- Renderizado dinámicamente por JS -->
+      </div>
+
+      <!-- Acciones Derecha (Móvil: Lupa, Acceso, Menú Hamburguesa) -->
+      <div class="flex md:hidden items-center gap-1.5">
+        <button onclick="toggleMobileSearch()" aria-label="Buscar" class="p-2.5 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+        <button onclick="openAuthModal('login')" id="mobile-auth-btn" aria-label="Acceso usuario" class="p-2.5 text-brand-700 hover:bg-brand-50 rounded-xl transition-colors">
+          <i data-lucide="log-in" class="w-5 h-5"></i>
+        </button>
+        <button onclick="toggleMobileMenu()" aria-label="Menú" class="p-2.5 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de búsqueda desplegable en móvil -->
+    <div id="mobile-search-bar" class="hidden md:hidden px-4 pb-3 bg-white border-b border-slate-100 animate-fade-in">
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input 
+          type="text" 
+          id="mobile-search"
+          oninput="handleSearch(this.value)"
+          placeholder="Buscar en el barrio..." 
+          class="w-full pl-10 pr-4 py-2 bg-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500"
+        />
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MENÚ DESPLEGABLE MÓVIL (DRAWER) ==================== -->
+  <div id="mobile-drawer" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs md:hidden" onclick="toggleMobileMenu()">
+    <div class="absolute right-0 top-0 bottom-0 w-72 bg-white shadow-2xl p-5 flex flex-col justify-between" onclick="event.stopPropagation()">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+          <span class="font-bold text-lg text-slate-900">Menú VeciNexo</span>
+          <button onclick="toggleMobileMenu()" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div id="mobile-drawer-user" class="my-4 p-3 rounded-xl bg-brand-50 border border-brand-100">
+          <!-- Info usuario en drawer -->
+        </div>
+        <nav class="space-y-1.5 mt-4">
+          <button onclick="switchTab('inicio'); toggleMobileMenu()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-slate-700 hover:bg-slate-100">
+            <i data-lucide="home" class="w-5 h-5 text-brand-600"></i> Inicio (Muro)
+          </button>
+          <button onclick="switchTab('comunidad'); toggleMobileMenu()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-slate-700 hover:bg-slate-100">
+            <i data-lucide="users" class="w-5 h-5 text-brand-600"></i> Comunidad y Vecinos
+          </button>
+          <button onclick="switchTab('mensajes'); toggleMobileMenu()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-slate-700 hover:bg-slate-100">
+            <i data-lucide="mail" class="w-5 h-5 text-brand-600"></i> Mensajes Directos
+          </button>
+          <button onclick="switchTab('anuncios'); toggleMobileMenu()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-slate-700 hover:bg-slate-100">
+            <i data-lucide="megaphone" class="w-5 h-5 text-brand-600"></i> Anuncios Locales
+          </button>
+        </nav>
+      </div>
+      <div class="pt-4 border-t border-slate-100 text-xs text-slate-400 text-center">
+        Comunidad Residencial Rellano · Madrid
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTENEDOR PRINCIPAL 3 COLUMNAS ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-5 pb-10">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+
+      <!-- COLUMNA IZQUIERDA: Navegación Escritorio (3 cols en lg, 3 en md) -->
+      <aside class="hidden md:block md:col-span-3 sticky top-20 space-y-4">
+        <div class="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/70">
+          <nav class="space-y-1" id="desktop-nav">
+            <button onclick="switchTab('inicio')" data-tab="inicio" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-brand-50 text-brand-700">
+              <i data-lucide="home" class="w-5 h-5"></i>
+              <span>Inicio</span>
+            </button>
+            <button onclick="switchTab('comunidad')" data-tab="comunidad" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+              <div class="flex items-center gap-3.5">
+                <i data-lucide="users" class="w-5 h-5"></i>
+                <span>Comunidad</span>
+              </div>
+              <span id="pending-requests-badge" class="bg-coral-500 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">2</span>
+            </button>
+            <button onclick="switchTab('mensajes')" data-tab="mensajes" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+              <div class="flex items-center gap-3.5">
+                <i data-lucide="mail" class="w-5 h-5"></i>
+                <span>Mensajes</span>
+              </div>
+              <span class="bg-brand-100 text-brand-800 text-[11px] font-bold px-2 py-0.5 rounded-full">1</span>
+            </button>
+            <button onclick="switchTab('anuncios')" data-tab="anuncios" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+              <i data-lucide="megaphone" class="w-5 h-5"></i>
+              <span>Anuncios</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Tarjeta rápida del portal / comunidad -->
+        <div class="bg-gradient-to-br from-brand-700 to-brand-800 rounded-2xl p-4 text-white shadow-sm">
+          <div class="flex items-center gap-2 text-brand-100 text-xs font-semibold uppercase tracking-wider mb-1">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Tu Rellano
+          </div>
+          <h3 class="font-bold text-base">Comunidad El Rellano</h3>
+          <p class="text-xs text-brand-100/90 mt-1 leading-relaxed">
+            Conecta con tus vecinos, comparte avisos del portal y apoya los servicios del barrio.
+          </p>
+          <div class="mt-3 pt-3 border-t border-white/15 flex items-center justify-between text-xs">
+            <span>48 vecinos activos</span>
+            <span class="inline-flex items-center gap-1 text-emerald-300 font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span> En línea
+            </span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLUMNA CENTRAL: Contenido Dinámico (6 cols en lg, 9 en md) -->
+      <section class="col-span-1 md:col-span-9 lg:col-span-6 space-y-5 min-w-0">
+
+        <!-- ==================== VISTA 1: INICIO (MURO + HISTORIAS) ==================== -->
+        <div id="view-inicio" class="space-y-5">
+          
+          <!-- Historias de Vecinos -->
+          <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-slate-800">Historias de Vecinos</h2>
+              <span class="text-xs text-slate-400">24h en el barrio</span>
+            </div>
+            <div id="stories-container" class="flex items-center gap-3.5 overflow-x-auto no-scrollbar pb-1">
+              <!-- Renderizado por JS -->
+            </div>
+          </div>
+
+          <!-- Caja "Publica a tu comunidad" -->
+          <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
+            <div class="flex items-start gap-3">
+              <img id="composer-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Tu avatar" class="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0" />
+              <div class="flex-1 space-y-3">
+                <textarea 
+                  id="post-input" 
+                  rows="2" 
+                  placeholder="¿Qué quieres compartir con tus vecinos del rellano?" 
+                  class="w-full bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200/80 focus:border-brand-500 rounded-xl p-3 text-sm text-slate-800 placeholder-slate-400 outline-none resize-none transition-all"
+                ></textarea>
+                
+                <!-- Vista previa de foto adjunta si el usuario selecciona una -->
+                <div id="composer-image-preview" class="hidden relative rounded-xl overflow-hidden border border-slate-200">
+                  <img id="composer-preview-img" src="" alt="Vista previa" class="w-full h-44 object-cover" />
+                  <button onclick="removeComposerImage()" class="absolute top-2 right-2 bg-slate-900/70 text-white p-1.5 rounded-full hover:bg-slate-900">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div class="flex items-center gap-2">
+                    <!-- Selector de categoría -->
+                    <select id="post-category" class="bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl outline-none cursor-pointer transition-colors">
+                      <option value="Aviso">📢 Aviso</option>
+                      <option value="Evento">🎉 Evento</option>
+                      <option value="Recomendación">⭐ Recomendación</option>
+                      <option value="Petición">🤝 Petición</option>
+                    </select>
+                    <!-- Botón adjuntar foto de muestra -->
+                    <button type="button" onclick="attachSamplePhoto()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition-colors">
+                      <i data-lucide="image" class="w-4 h-4 text-brand-600"></i>
+                      <span>Foto</span>
+                    </button>
+                  </div>
+                  <button onclick="publishPost()" class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs sm:text-sm font-semibold px-5 py-2 rounded-xl shadow-xs transition-all">
+                    Publicar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carrusel Horizontal de Anuncios Locales (SOLO MÓVIL Y TABLET < lg, replicando la vista móvil de la imagen) -->
+          <div class="lg:hidden bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900">Anuncios</h2>
+                <span class="text-xs font-medium text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">Barrio</span>
+              </div>
+              <button onclick="openAdModal()" class="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Publicar
+              </button>
+            </div>
+            <div id="mobile-ads-carousel" class="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1">
+              <!-- Renderizado por JS -->
+            </div>
+          </div>
+
+          <!-- Muro de Publicaciones -->
+          <div id="posts-feed" class="space-y-4">
+            <!-- Renderizado por JS -->
+          </div>
+        </div>
+
+        <!-- ==================== VISTA 2: COMUNIDAD (VECINOS Y SOLICITUDES) ==================== -->
+        <div id="view-comunidad" class="hidden space-y-5 animate-fade-in">
+          <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/70">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Vecinos del Rellano</h2>
+                <p class="text-xs text-slate-500">Conecta con tus vecinos o solicita ayuda y servicios de confianza</p>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-brand-50 text-brand-700 px-3 py-1.5 rounded-xl">
+                <i data-lucide="shield-check" class="w-4 h-4"></i> Comunidad Verificada
+              </span>
+            </div>
+            <div id="neighbors-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-4">
+              <!-- Renderizado por JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VISTA 3: MENSAJES (CHAT VECINAL) ==================== -->
+        <div id="view-mensajes" class="hidden animate-fade-in">
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/70 overflow-hidden flex flex-col sm:flex-row h-[520px]">
+            <!-- Lista de conversaciones -->
+            <div class="w-full sm:w-1/3 border-b sm:border-b-0 sm:border-r border-slate-100 flex flex-col">
+              <div class="p-3.5 border-b border-slate-100 font-bold text-sm text-slate-800 flex items-center justify-between">
+                <span>Chats Vecinales</span>
+                <span class="text-xs font-normal text-slate-400">3 activos</span>
+              </div>
+              <div id="chat-list" class="flex sm:flex-col overflow-x-auto sm:overflow-y-auto divide-x sm:divide-x-0 sm:divide-y divide-slate-100">
+                <!-- Renderizado por JS -->
+              </div>
+            </div>
+            <!-- Ventana de chat activa -->
+            <div class="flex-1 flex flex-col bg-slate-50/50 min-h-0">
+              <div id="chat-header" class="p-3.5 bg-white border-b border-slate-100 flex items-center justify-between">
+                <!-- Cabecera chat -->
+              </div>
+              <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3">
+                <!-- Mensajes -->
+              </div>
+              <form onsubmit="sendChatMessage(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2">
+                <input 
+                  type="text" 
+                  id="chat-input" 
+                  placeholder="Escribe un mensaje a tu vecino..." 
+                  class="flex-1 bg-slate-100 rounded-xl px-3.5 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500"
+                />
+                <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white p-2.5 rounded-xl transition-colors">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VISTA 4: ANUNCIOS COMPLETOS ==================== -->
+        <div id="view-anuncios" class="hidden space-y-4 animate-fade-in">
+          <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/70">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Anuncios y Servicios Locales</h2>
+                <p class="text-xs text-slate-500">Clases, canguros, mercadillos y servicios ofrecidos por vecinos</p>
+              </div>
+              <button onclick="openAdModal()" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i> Publicar anuncio
+              </button>
+            </div>
+            <div id="full-ads-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              <!-- Renderizado por JS -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- COLUMNA DERECHA: Anuncios Locales (Escritorio lg:col-span-3) -->
+      <aside class="hidden lg:block lg:col-span-3 sticky top-20 space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-base font-bold text-slate-900">Anuncios Locales</h2>
+            <button onclick="openAdModal()" title="Publicar anuncio" class="text-xs font-semibold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Publicar
+            </button>
+          </div>
+          
+          <div id="desktop-ads-list" class="space-y-3">
+            <!-- Renderizado por JS -->
+          </div>
+
+          <button onclick="switchTab('anuncios')" class="w-full mt-4 py-2 text-xs font-semibold text-slate-600 hover:text-brand-700 bg-slate-50 hover:bg-slate-100 rounded-xl transition-colors">
+            Ver todos los anuncios →
+          </button>
+        </div>
+
+        <!-- Pie informativo discreto -->
+        <div class="px-2 text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
+          <a href="#" onclick="showToast('Normas de convivencia del Rellano activas'); return false;" class="hover:underline">Normas del barrio</a>
+          <span>·</span>
+          <a href="#" onclick="showToast('Todos los perfiles están verificados por portal'); return false;" class="hover:underline">Privacidad</a>
+          <span>·</span>
+          <span>VeciNexo © 2026</span>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ==================== BARRA NAVEGACIÓN INFERIOR FIJA (SOLO MÓVIL < 768px) ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 h-16 px-2 flex items-center justify-around shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+    <button onclick="switchTab('inicio')" data-mobile-tab="inicio" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-xl text-brand-600 font-semibold">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[11px]">Inicio</span>
+    </button>
+    <button onclick="switchTab('mensajes')" data-mobile-tab="mensajes" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-xl text-slate-500 font-medium">
+      <i data-lucide="message-square" class="w-5 h-5"></i>
+      <span class="text-[11px]">Mensajes</span>
+      <span class="w-2 h-2 rounded-full bg-coral-500 absolute top-1.5 right-4"></span>
+    </button>
+    <button onclick="switchTab('comunidad')" data-mobile-tab="comunidad" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-xl text-slate-500 font-medium">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[11px]">Perfil</span>
+    </button>
+    <button onclick="switchTab('anuncios')" data-mobile-tab="anuncios" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-xl text-slate-500 font-medium">
+      <i data-lucide="megaphone" class="w-5 h-5"></i>
+      <span class="text-[11px]">Anuncios</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL 1: INICIAR SESIÓN / CREAR CUENTA ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in relative">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white font-extrabold">V</div>
+        <div>
+          <h3 id="auth-modal-title" class="text-lg font-bold text-slate-900">Iniciar Sesión en VeciNexo</h3>
+          <p class="text-xs text-slate-500">Accede a tu comunidad de vecinos del Rellano</p>
+        </div>
+      </div>
+
+      <!-- Tabs Login / Registro -->
+      <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-4">
+        <button id="tab-login-btn" onclick="setAuthMode('login')" class="py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all">
+          Iniciar Sesión
+        </button>
+        <button id="tab-signup-btn" onclick="setAuthMode('signup')" class="py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all">
+          Crear Cuenta
+        </button>
+      </div>
+
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <div id="signup-name-field" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre y Portal / Piso</label>
+          <input type="text" id="auth-name" placeholder="Ej. Carlos Mendoza (Portal 2, 3ºB)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+          <input type="email" id="auth-email" required value="elena.martinez@vecinexo.es" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
+          <input type="password" id="auth-pass" required value="••••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-all mt-2">
+          Entrar al Rellano
+        </button>
+      </form>
+
+      <!-- Cambio rápido de vecino de prueba -->
+      <div class="mt-4 pt-4 border-t border-slate-100">
+        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Acceso rápido de demostración:</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="quickSwitchUser('Elena M.', 'Portal 1 · 2ºA', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80')" class="text-xs bg-slate-100 hover:bg-brand-50 hover:text-brand-700 px-2.5 py-1.5 rounded-lg font-medium transition-colors">
+            👩 Elena M.
+          </button>
+          <button onclick="quickSwitchUser('Pablo R.', 'Portal 3 · Bajo', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80')" class="text-xs bg-slate-100 hover:bg-brand-50 hover:text-brand-700 px-2.5 py-1.5 rounded-lg font-medium transition-colors">
+            👨 Pablo R.
+          </button>
+          <button onclick="quickSwitchUser('Sra. Carmen G.', 'Portal 1 · 1ºB', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80')" class="text-xs bg-slate-100 hover:bg-brand-50 hover:text-brand-700 px-2.5 py-1.5 rounded-lg font-medium transition-colors">
+            👵 Sra. Carmen
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: PUBLICAR ANUNCIO / SERVICIO ==================== -->
+  <div id="ad-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in relative">
+      <button onclick="closeAdModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="text-lg font-bold text-slate-900">Publicar Anuncio o Servicio</h3>
+      <p class="text-xs text-slate-500 mb-4">Ofrece tus servicios o anuncia eventos a tus vecinos</p>
+
+      <form onsubmit="handleCreateAd(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título del servicio o anuncio</label>
+          <input type="text" id="ad-title" required placeholder="Ej. Clases de Inglés o Repaso Escolar" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tarifa o Día</label>
+            <input type="text" id="ad-price" required placeholder="Ej. 15€/hr o Domingos" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Categoría</label>
+            <select id="ad-icon-type" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500">
+              <option value="clases">🎸 Clases / Formación</option>
+              <option value="hogar">🛠️ Hogar / Reparaciones</option>
+              <option value="cuidado">🧸 Canguro / Mascotas</option>
+              <option value="evento">🛍️ Mercadillo / Evento</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Descripción breve</label>
+          <textarea id="ad-desc" rows="2" required placeholder="Explica brevemente en qué consiste tu servicio o disponibilidad..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500 resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-all">
+          Publicar en Anuncios Locales
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: VISOR DE HISTORIAS ==================== -->
+  <div id="story-viewer-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative w-full max-w-sm bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-white/10">
+      <!-- Barra de progreso -->
+      <div class="absolute top-3 inset-x-3 z-20 flex gap-1">
+        <div class="h-1 flex-1 bg-white/30 rounded-full overflow-hidden">
+          <div id="story-progress-bar" class="h-full bg-white w-0 transition-all duration-100 ease-linear"></div>
+        </div>
+      </div>
+      <!-- Cabecera historia -->
+      <div class="absolute top-6 inset-x-4 z-20 flex items-center justify-between text-white">
+        <div class="flex items-center gap-2.5">
+          <img id="story-viewer-avatar" src="" alt="" class="w-9 h-9 rounded-full object-cover border-2 border-brand-400" />
+          <div>
+            <p id="story-viewer-name" class="text-sm font-bold leading-tight"></p>
+            <p id="story-viewer-time" class="text-[11px] text-white/75"></p>
+          </div>
+        </div>
+        <button onclick="closeStoryViewer()" class="p-1.5 bg-black/40 hover:bg-black/60 rounded-full text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <!-- Imagen y texto de la historia -->
+      <div class="relative h-[480px] flex items-end">
+        <img id="story-viewer-img" src="" alt="Historia" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40"></div>
+        <div class="relative z-10 p-6 text-white w-full">
+          <p id="story-viewer-caption" class="text-base font-medium leading-snug"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: SUBIR TU HISTORIA ==================== -->
+  <div id="create-story-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl animate-fade-in relative">
+      <button onclick="closeCreateStoryModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="text-base font-bold text-slate-900 mb-1">Compartir en Tu Historia</h3>
+      <p class="text-xs text-slate-500 mb-4">Visible durante 24 horas para todo el Rellano</p>
+      <form onsubmit="handleCreateStory(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">¿Qué pasa ahora en el barrio?</label>
+          <input type="text" id="new-story-caption" required placeholder="Ej. ¡Qué tarde más buena en la plaza!" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Elige una escena</label>
+          <select id="new-story-bg" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500">
+            <option value="https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80">🌳 Parque del barrio</option>
+            <option value="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80">☕ Café en la esquina</option>
+            <option value="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80">🥐 Panadería recién horneada</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl">
+          Publicar Historia
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== NOTIFICACIÓN FLOTANTE (TOAST) ==================== -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl items-center gap-2.5 animate-fade-in">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-400 shrink-0"></i>
+    <span id="toast-message">Acción completada</span>
+  </div>
+
+  <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+  <script>
+    // Estado inicial de la aplicación
+    const state = {
+      currentUser: {
+        name: 'Elena M.',
+        portal: 'Portal 1 · 2ºA',
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+        isLoggedIn: true
+      },
+      activeTab: 'inicio',
+      searchQuery: '',
+      composerImage: '',
+      stories: [
+        {
+          id: 's1',
+          name: 'Elena M.',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+          time: 'Hace 20 min',
+          image: 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80',
+          caption: '☀️ ¡Menuda mañana soleada tenemos hoy en los jardines del Rellano!',
+          seen: false
+        },
+        {
+          id: 's2',
+          name: 'Pablo R.',
+          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
+          time: 'Hace 45 min',
+          image: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=600&q=80',
+          caption: '🎸 Preparando las clases de guitarra de esta tarde. ¡Queda un hueco libre!',
+          seen: false
+        },
+        {
+          id: 's3',
+          name: 'Sra. Carmen',
+          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
+          time: 'Hace 1 h',
+          image: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=600&q=80',
+          caption: '📚 Ya tenemos las mesas montadas en el parque para el mercadillo de libros.',
+          seen: false
+        },
+        {
+          id: 's4',
+          name: 'Jorge T.',
+          avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80',
+          time: 'Hace 2 h',
+          image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=600&q=80',
+          caption: '🔧 Revisando las luces del portal 2, ya funciona todo perfectamente.',
+          seen: false
+        },
+        {
+          id: 's5',
+          name: 'Marta L.',
+          avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=150&q=80',
+          time: 'Hace 3 h',
+          image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=600&q=80',
+          caption: '🧺 Puestos listos para el mercadillo artesanal de este sábado.',
+          seen: true
+        }
+      ],
+      posts: [
+        {
+          id: 'p1',
+          author: 'Sra. Carmen G.',
+          role: 'Portal 1 · 1ºB',
+          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
+          time: '13 min',
+          category: 'Evento',
+          content: '¡Hoy en el parque: mercadillo de libros! Hemos traído novelas, cuentos infantiles y libros de cocina para intercambiar o llevarse a precios simbólicos. ¡Pasaos a saludar!',
+          images: [
+            'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=500&q=80',
+            'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=500&q=80',
+            'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80'
+          ],
+          likes: 24,
+          likedByMe: false,
+          likedNames: 'Sofía L., Diego V.',
+          comments: [
+            { author: 'Sofía L.', text: '¡Qué maravilla Carmen! Bajo en 10 minutos con los peques.' },
+            { author: 'Diego V.', text: 'Yo llevo dos cajas de novelas policíacas que ya me he leído.' }
+          ]
+        },
+        {
+          id: 'p2',
+          author: 'Diego P.',
+          role: 'Portal 3 · 4ºA',
+          avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80',
+          time: '48 min',
+          category: 'Aviso',
+          content: 'Recordad vecinos que mañana martes de 9:30 a 12:30 cortan el agua en los portales 2 y 3 por la revisión anual de contadores. Avisad a los mayores del bloque por si acaso.',
+          images: [],
+          likes: 18,
+          likedByMe: true,
+          likedNames: 'Tú, Laura S.',
+          comments: [
+            { author: 'Laura S.', text: '¡Mil gracias por avisar Diego! No había visto el cartel del ascensor.' }
+          ]
+        },
+        {
+          id: 'p3',
+          author: 'Javier Ortega',
+          role: 'Portal 2 · 2ºC',
+          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80',
+          time: '2 h',
+          category: 'Recomendación',
+          content: 'Acabo de contratar un servicio de puesta a punto de terraza y jardinería desde la sección de Anuncios de VeciNexo y ha quedado impecable. ¡Muy recomendable tenerlo integrado para el barrio!',
+          images: [
+            'https://images.unsplash.com/photo-1558904541-efa843a96f01?auto=format&fit=crop&w=800&q=80'
+          ],
+          likes: 31,
+          likedByMe: false,
+          likedNames: 'Marta L., Carlos M.',
+          comments: []
+        }
+      ],
+      ads: [
+        {
+          id: 'ad1',
+          title: 'Profesor de Guitarra',
+          provider: 'Javier',
+          price: '20€/hr',
+          category: 'clases',
+          desc: 'Clases particulares de guitarra española y acústica para todos los niveles, a domicilio o en mi estudio del portal 2.',
+          image: 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?auto=format&fit=crop&w=300&q=80'
+        },
+        {
+          id: 'ad2',
+          title: 'Canguro disponible',
+          provider: 'María',
+          price: '12€/hr',
+          category: 'cuidado',
+          desc: 'Estudiante de Educación Infantil con referencias en la comunidad. Disponible tardes y fines de semana.',
+          image: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=300&q=80'
+        },
+        {
+          id: 'ad3',
+          title: 'Mercadillo artesanal',
+          provider: 'Comisión Fiestas',
+          price: 'Sábado',
+          category: 'evento',
+          desc: 'Puestos de cerámica, repostería casera y artesanía local en la plaza central del Rellano de 10:00 a 14:30.',
+          image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=300&q=80'
+        },
+        {
+          id: 'ad4',
+          title: 'Manitas y Bricolaje',
+          provider: 'Jorge T.',
+          price: '18€/hr',
+          category: 'hogar',
+          desc: 'Montaje de muebles, colgar cuadros, ajuste de persianas y pequeñas reparaciones del hogar.',
+          image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=300&q=80'
+        }
+      ],
+      neighbors: [
+        { id: 'n1', name: 'Sra. Carmen G.', portal: 'Portal 1 · 1ºB', skill: 'Organizadora Club Lectura', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80', status: 'connected' },
+        { id: 'n2', name: 'Javier Ortega', portal: 'Portal 2 · 2ºC', skill: 'Profesor de Guitarra', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80', status: 'pending' },
+        { id: 'n3', name: 'María Gómez', portal: 'Portal 3 · 1ºA', skill: 'Canguro y Apoyo Escolar', avatar: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=150&q=80', status: 'pending' },
+        { id: 'n4', name: 'Pablo R.', portal: 'Portal 3 · Bajo', skill: 'Fotografía y Diseño', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80', status: 'none' },
+        { id: 'n5', name: 'Marta L.', portal: 'Portal 1 · 4ºB', skill: 'Repostería Artesanal', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=150&q=80', status: 'connected' },
+        { id: 'n6', name: 'Jorge T.', portal: 'Portal 2 · 3ºA', skill: 'Bricolaje y Reparaciones', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80', status: 'none' }
+      ],
+      chats: [
+        {
+          id: 'c1',
+          name: 'Sra. Carmen G.',
+          portal: 'Portal 1 · 1ºB',
+          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
+          online: true,
+          messages: [
+            { from: 'them', text: '¡Hola Elena! ¿Te guardo algún libro de recetas en el mercadillo?', time: '11:15' },
+            { from: 'me', text: '¡Hola Carmen! Sí por favor, uno de postres tradicionales si queda.', time: '11:18' },
+            { from: 'them', text: 'Reservado lo tienes 😊 ¡Nos vemos ahora!', time: '11:20' }
+          ]
+        },
+        {
+          id: 'c2',
+          name: 'Javier (Guitarra)',
+          portal: 'Anuncio Local',
+          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80',
+          online: true,
+          messages: [
+            { from: 'them', text: 'Buenas, vi tu consulta sobre las clases de guitarra para principiantes.', time: 'Ayer' }
+          ]
+        },
+        {
+          id: 'c3',
+          name: 'María (Canguro)',
+          portal: 'Anuncio Local',
+          avatar: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=150&q=80',
+          online: false,
+          messages: [
+            { from: 'them', text: '¡Hola! Este viernes por la tarde tengo disponibilidad sin problema.', time: 'Lun' }
+          ]
+        }
+      ],
+      activeChatId: 'c1'
+    };
+
+    // ==================== RENDERIZADO PRINCIPAL ====================
+    function renderAll() {
+      renderAuthHeader();
+      renderStories();
+      renderPosts();
+      renderAds();
+      renderNeighbors();
+      renderChats();
+      lucide.createIcons();
+    }
+
+    // 1. Cabecera y estado de sesión
+    function renderAuthHeader() {
+      const desktopArea = document.getElementById('desktop-auth-area');
+      const mobileDrawerUser = document.getElementById('mobile-drawer-user');
+      const composerAvatar = document.getElementById('composer-avatar');
+
+      if (state.currentUser.isLoggedIn) {
+        composerAvatar.src = state.currentUser.avatar;
+        desktopArea.innerHTML = `
+          <div class="flex items-center gap-3">
+            <button onclick="openAuthModal('login')" class="flex items-center gap-2.5 bg-slate-100/80 hover:bg-slate-200/70 pl-2 pr-3.5 py-1.5 rounded-xl transition-colors">
+              <img src="${state.currentUser.avatar}" alt="${state.currentUser.name}" class="w-7 h-7 rounded-full object-cover border border-brand-500" />
+              <div class="text-left leading-tight">
+                <p class="text-xs font-bold text-slate-800">${state.currentUser.name}</p>
+                <p class="text-[10px] text-slate-500">${state.currentUser.portal}</p>
+              </div>
+            </button>
+            <button onclick="logoutUser()" title="Cerrar sesión" class="text-xs font-semibold text-slate-500 hover:text-coral-500 px-2.5 py-2 rounded-xl hover:bg-slate-100 transition-colors">
+              Salir
+            </button>
+          </div>
+        `;
+        mobileDrawerUser.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <img src="${state.currentUser.avatar}" class="w-10 h-10 rounded-full object-cover border border-brand-500" />
+              <div>
+                <p class="text-sm font-bold text-slate-900">${state.currentUser.name}</p>
+                <p class="text-xs text-brand-700">${state.currentUser.portal}</p>
+              </div>
+            </div>
+            <button onclick="logoutUser(); toggleMobileMenu()" class="text-xs font-semibold text-coral-500">Salir</button>
+          </div>
+        `;
+      } else {
+        desktopArea.innerHTML = `
+          <button onclick="openAuthModal('login')" class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-brand-700 hover:bg-slate-100 rounded-xl border border-slate-200 transition-all">
+            Iniciar Sesión
+          </button>
+          <button onclick="openAuthModal('signup')" class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-xs transition-all">
+            Crear Cuenta
+          </button>
+        `;
+        mobileDrawerUser.innerHTML = `
+          <div class="space-y-2">
+            <p class="text-xs text-slate-600">Únete a tu comunidad de vecinos</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openAuthModal('login'); toggleMobileMenu()" class="py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg text-slate-800">Entrar</button>
+              <button onclick="openAuthModal('signup'); toggleMobileMenu()" class="py-2 text-xs font-semibold bg-brand-600 text-white rounded-lg">Crear Cuenta</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // 2. Historias de Vecinos
+    function renderStories() {
+      const container = document.getElementById('stories-container');
+      let html = `
+        <button onclick="openCreateStoryModal()" class="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer">
+          <div class="w-16 h-16 rounded-full border-2 border-dashed border-brand-500 bg-brand-50/70 group-hover:bg-brand-100/70 flex items-center justify-center transition-colors relative">
+            <div class="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform">
+              <i data-lucide="plus" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-brand-700">Tu Historia</span>
+        </button>
+      `;
+
+      state.stories.forEach(story => {
+        html += `
+          <button onclick="openStoryViewer('${story.id}')" class="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer">
+            <div class="w-16 h-16 rounded-full ${story.seen ? 'story-ring-seen' : 'story-ring'} transition-transform group-hover:scale-105">
+              <img src="${story.avatar}" alt="${story.name}" class="w-full h-full rounded-full object-cover border-2 border-white" />
+            </div>
+            <span class="text-xs font-medium text-slate-700 max-w-[68px] truncate">${story.name}</span>
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // 3. Muro de Publicaciones
+    function renderPosts() {
+      const feed = document.getElementById('posts-feed');
+      const query = state.searchQuery.toLowerCase().trim();
+
+      const filteredPosts = state.posts.filter(p => 
+        !query || 
+        p.content.toLowerCase().includes(query) || 
+        p.author.toLowerCase().includes(query) ||
+        p.category.toLowerCase().includes(query)
+      );
+
+      if (filteredPosts.length === 0) {
+        feed.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/70">
+            <p class="text-sm font-semibold text-slate-700">No se encontraron publicaciones para "${state.searchQuery}"</p>
+            <button onclick="clearSearch()" class="mt-2 text-xs font-semibold text-brand-600 hover:underline">Limpiar búsqueda</button>
+          </div>
+        `;
+        return;
+      }
+
+      const categoryColors = {
+        'Evento': 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
+        'Aviso': 'bg-amber-50 text-amber-700 border-amber-200/60',
+        'Recomendación': 'bg-sky-50 text-sky-700 border-sky-200/60',
+        'Petición': 'bg-rose-50 text-rose-700 border-rose-200/60'
+      };
+
+      feed.innerHTML = filteredPosts.map(post => {
+        let imagesHtml = '';
+        if (post.images && post.images.length > 0) {
+          if (post.images.length === 1) {
+            imagesHtml = `
+              <div class="mt-3 rounded-xl overflow-hidden border border-slate-100">
+                <img src="${post.images[0]}" alt="Foto publicación" class="w-full h-60 object-cover" />
+              </div>
+            `;
+          } else {
+            imagesHtml = `
+              <div class="mt-3 grid grid-cols-3 gap-2 rounded-xl overflow-hidden">
+                ${post.images.map(img => `
+                  <img src="${img}" alt="Galería vecinal" class="w-full h-28 sm:h-36 object-cover rounded-lg hover:opacity-95 transition-opacity" />
+                `).join('')}
+              </div>
+            `;
+          }
+        }
+
+        const badgeClass = categoryColors[post.category] || 'bg-slate-100 text-slate-700';
+
+        return `
+          <article class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/70 animate-fade-in">
+            <!-- Cabecera del Post -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <img src="${post.avatar}" alt="${post.author}" class="w-10 h-10 rounded-full object-cover border border-slate-200" />
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm font-bold text-slate-900">${post.author}</h3>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}">${post.category}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
+                    <span>${post.time}</span>
+                    <span>·</span>
+                    <span>${post.role}</span>
+                    <span>·</span>
+                    <i data-lucide="globe" class="w-3 h-3"></i>
+                  </div>
+                </div>
+              </div>
+              <button onclick="showToast('Opciones de publicación: Guardar o Reportar')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- Texto del Post -->
+            <p class="mt-3 text-sm text-slate-700 leading-relaxed whitespace-pre-line">${post.content}</p>
+
+            <!-- Galería de Imágenes -->
+            ${imagesHtml}
+
+            <!-- Contador de Reacciones y Comentarios -->
+            <div class="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex -space-x-1">
+                  <span class="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center ring-2 ring-white">
+                    <i data-lucide="thumbs-up" class="w-2.5 h-2.5"></i>
+                  </span>
+                  <span class="w-5 h-5 rounded-full bg-coral-500 text-white flex items-center justify-center ring-2 ring-white">
+                    <i data-lucide="heart" class="w-2.5 h-2.5"></i>
+                  </span>
+                </span>
+                <span class="font-medium text-slate-600">${post.likes}</span>
+                <span class="hidden sm:inline text-slate-400">· ${post.likedNames}</span>
+              </div>
+              <button onclick="toggleComments('${post.id}')" class="hover:underline text-slate-500">
+                ${post.comments.length} ${post.comments.length === 1 ? 'comentario' : 'comentarios'}
+              </button>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-3 gap-1">
+              <button onclick="toggleLike('${post.id}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${post.likedByMe ? 'text-brand-600 bg-brand-50/70' : 'text-slate-600 hover:bg-slate-50'}">
+                <i data-lucide="thumbs-up" class="w-4 h-4 ${post.likedByMe ? 'fill-brand-600' : ''}"></i>
+                <span>Me gusta</span>
+              </button>
+              <button onclick="focusCommentInput('${post.id}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>Comentar</span>
+              </button>
+              <button onclick="sharePost('${post.author}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                <i data-lucide="share-2" class="w-4 h-4"></i>
+                <span>Compartir</span>
+              </button>
+            </div>
+
+            <!-- Sección de Comentarios -->
+            <div id="comments-box-${post.id}" class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+              ${post.comments.map(c => `
+                <div class="bg-slate-50 rounded-xl px-3 py-2 text-xs">
+                  <span class="font-bold text-slate-800">${c.author}: </span>
+                  <span class="text-slate-600">${c.text}</span>
+                </div>
+              `).join('')}
+              <form onsubmit="addComment(event, '${post.id}')" class="flex items-center gap-2 pt-1">
+                <input 
+                  type="text" 
+                  id="comment-input-${post.id}"
+                  placeholder="Escribe un comentario..." 
+                  class="flex-1 bg-slate-100 focus:bg-white border border-transparent focus:border-brand-500 rounded-xl px-3 py-2 text-xs outline-none transition-all"
+                />
+                <button type="submit" class="text-xs font-semibold text-brand-600 hover:text-brand-700 px-3 py-2 rounded-xl hover:bg-brand-50 transition-colors">
+                  Enviar
+                </button>
+              </form>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // 4. Anuncios Locales (Columna derecha escritorio + Carrusel móvil + Vista completa)
+    function renderAds() {
+      const desktopList = document.getElementById('desktop-ads-list');
+      const mobileCarousel = document.getElementById('mobile-ads-carousel');
+      const fullGrid = document.getElementById('full-ads-grid');
+      const query = state.searchQuery.toLowerCase().trim();
+
+      const filteredAds = state.ads.filter(ad =>
+        !query ||
+        ad.title.toLowerCase().includes(query) ||
+        ad.provider.toLowerCase().includes(query) ||
+        ad.desc.toLowerCase().includes(query)
+      );
+
+      // Escritorio Lateral
+      desktopList.innerHTML = filteredAds.slice(0, 3).map(ad => `
+        <div onclick="contactService('${ad.title}', '${ad.provider}')" class="group flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-brand-200 bg-slate-50/50 hover:bg-brand-50/40 cursor-pointer transition-all">
+          <img src="${ad.image}" alt="${ad.title}" class="w-14 h-14 rounded-xl object-cover shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-start justify-between gap-1">
+              <h4 class="text-xs font-bold text-slate-900 truncate group-hover:text-brand-700">${ad.title}</h4>
+              <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0"></i>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">${ad.provider}</p>
+            <div class="flex items-center justify-between mt-1">
+              <span class="text-xs font-extrabold text-brand-700">${ad.price}</span>
+              <span class="text-[10px] font-semibold text-brand-600 group-hover:underline">Pedir →</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      // Móvil Carrusel Horizontal
+      mobileCarousel.innerHTML = filteredAds.map(ad => `
+        <div onclick="contactService('${ad.title}', '${ad.provider}')" class="w-36 shrink-0 rounded-xl border border-slate-200/80 bg-slate-50/60 overflow-hidden flex flex-col justify-between cursor-pointer active:scale-95 transition-transform">
+          <div>
+            <div class="relative h-20">
+              <img src="${ad.image}" alt="${ad.title}" class="w-full h-full object-cover" />
+              <span class="absolute top-1.5 right-1.5 bg-white/90 backdrop-blur-xs text-[10px] font-bold text-brand-700 px-1.5 py-0.5 rounded-md shadow-2xs">
+                ${ad.price}
+              </span>
+            </div>
+            <div class="p-2.5">
+              <h4 class="text-xs font-bold text-slate-900 line-clamp-1">${ad.title}</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${ad.provider}</p>
+            </div>
+          </div>
+          <div class="px-2.5 pb-2">
+            <span class="block text-center text-[10px] font-semibold bg-brand-600 text-white py-1 rounded-lg">Contactar</span>
+          </div>
+        </div>
+      `).join('');
+
+      // Vista Completa de Anuncios
+      fullGrid.innerHTML = filteredAds.map(ad => `
+        <div class="rounded-2xl border border-slate-200/80 p-4 flex flex-col justify-between hover:shadow-sm transition-shadow bg-slate-50/30">
+          <div>
+            <div class="flex items-center gap-3">
+              <img src="${ad.image}" alt="${ad.title}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+              <div>
+                <span class="inline-block text-[11px] font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full mb-1">${ad.price}</span>
+                <h3 class="text-sm font-bold text-slate-900">${ad.title}</h3>
+                <p class="text-xs text-slate-500">Ofrecido por <strong class="text-slate-700">${ad.provider}</strong></p>
+              </div>
+            </div>
+            <p class="mt-3 text-xs text-slate-600 leading-relaxed">${ad.desc}</p>
+          </div>
+          <button onclick="contactService('${ad.title}', '${ad.provider}')" class="mt-4 w-full py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Solicitar servicio / Contactar
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // 5. Directorio de Comunidad y Solicitudes
+    function renderNeighbors() {
+      const grid = document.getElementById('neighbors-grid');
+      const badge = document.getElementById('pending-requests-badge');
+      const pendingCount = state.neighbors.filter(n => n.status === 'pending').length;
+      
+      if (pendingCount > 0) {
+        badge.textContent = pendingCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      grid.innerHTML = state.neighbors.map(n => {
+        let actionBtn = '';
+        if (n.status === 'connected') {
+          actionBtn = `
+            <button onclick="openChatWith('${n.name}', '${n.avatar}', '${n.portal}')" class="w-full py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5">
+              <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Enviar mensaje
+            </button>
+          `;
+        } else if (n.status === 'pending') {
+          actionBtn = `
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="acceptNeighbor('${n.id}')" class="py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl transition-colors">
+                Aceptar vecino
+              </button>
+              <button onclick="ignoreNeighbor('${n.id}')" class="py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold rounded-xl transition-colors">
+                Ignorar
+              </button>
+            </div>
+          `;
+        } else {
+          actionBtn = `
+            <button onclick="requestNeighbor('${n.id}')" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Conectar en el rellano
+            </button>
+          `;
+        }
+
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 flex flex-col justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img src="${n.avatar}" alt="${n.name}" class="w-12 h-12 rounded-full object-cover border border-slate-200" />
+              <div class="min-w-0">
+                <h4 class="text-sm font-bold text-slate-900 truncate">${n.name}</h4>
+                <p class="text-xs text-brand-700 font-medium">${n.portal}</p>
+                <p class="text-[11px] text-slate-500 truncate mt-0.5">${n.skill}</p>
+              </div>
+            </div>
+            ${actionBtn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 6. Mensajes / Chat Vecinal
+    function renderChats() {
+      const chatList = document.getElementById('chat-list');
+      const chatHeader = document.getElementById('chat-header');
+      const chatMessages = document.getElementById('chat-messages');
+
+      chatList.innerHTML = state.chats.map(c => {
+        const isActive = c.id === state.activeChatId;
+        const lastMsg = c.messages[c.messages.length - 1]?.text || '';
+        return `
+          <button onclick="selectChat('${c.id}')" class="flex items-center gap-2.5 p-3 text-left shrink-0 sm:shrink transition-colors ${isActive ? 'bg-brand-50/80' : 'hover:bg-slate-50'}">
+            <div class="relative shrink-0">
+              <img src="${c.avatar}" class="w-10 h-10 rounded-full object-cover" />
+              ${c.online ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white absolute bottom-0 right-0"></span>' : ''}
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${c.name}</p>
+              <p class="text-[11px] text-slate-500 truncate max-w-[130px]">${lastMsg}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const activeChat = state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
+      chatHeader.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <img src="${activeChat.avatar}" class="w-9 h-9 rounded-full object-cover" />
+          <div>
+            <h4 class="text-sm font-bold text-slate-900">${activeChat.name}</h4>
+            <p class="text-[11px] text-brand-600 font-medium">${activeChat.portal}</p>
+          </div>
+        </div>
+        <span class="text-[11px] text-slate-400">Chat directo seguro</span>
+      `;
+
+      chatMessages.innerHTML = activeChat.messages.map(m => `
+        <div class="flex flex-col ${m.from === 'me' ? 'items-end' : 'items-start'}">
+          <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-xs sm:text-sm ${m.from === 'me' ? 'bg-brand-600 text-white rounded-br-xs' : 'bg-white border border-slate-200/80 text-slate-800 rounded-bl-xs'}">
+            ${m.text}
+          </div>
+          <span class="text-[10px] text-slate-400 mt-1 px-1">${m.time}</span>
+        </div>
+      `).join('');
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // ==================== INTERACCIONES Y EVENTOS ====================
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['inicio', 'comunidad', 'mensajes', 'anuncios'].forEach(t => {
+        const el = document.getElementById(`view-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tabName);
+      });
+
+      // Actualizar estado activo en navegación escritorio
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tabName;
+        btn.className = isCurrent
+          ? 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-brand-50 text-brand-700'
+          : 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all';
+      });
+
+      // Actualizar estado activo en barra inferior móvil
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.mobileTab === tabName;
+        btn.className = isCurrent
+          ? 'mobile-nav-btn relative flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-xl text-brand-600 font-semibold'
+          : 'mobile-nav-btn relative flex flex-col items-center justify-center gap-1 py-1 px-3 rounded-xl text-slate-500 font-medium';
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Búsqueda en tiempo real
+    function handleSearch(val) {
+      state.searchQuery = val;
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !val);
+      renderPosts();
+      renderAds();
+      lucide.createIcons();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      document.getElementById('desktop-search').value = '';
+      const mobSearch = document.getElementById('mobile-search');
+      if (mobSearch) mobSearch.value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderPosts();
+      renderAds();
+      lucide.createIcons();
+    }
+
+    function toggleMobileSearch() {
+      const bar = document.getElementById('mobile-search-bar');
+      bar.classList.toggle('hidden');
+      if (!bar.classList.contains('hidden')) {
+        document.getElementById('mobile-search').focus();
+      }
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-drawer').classList.toggle('hidden');
+    }
+
+    // Publicar nuevo post
+    const samplePhotos = [
+      'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80'
+    ];
+    let samplePhotoIndex = 0;
+
+    function attachSamplePhoto() {
+      const url = samplePhotos[samplePhotoIndex % samplePhotos.length];
+      samplePhotoIndex++;
+      state.composerImage = url;
+      document.getElementById('composer-preview-img').src = url;
+      document.getElementById('composer-image-preview').classList.remove('hidden');
+    }
+
+    function removeComposerImage() {
+      state.composerImage = '';
+      document.getElementById('composer-image-preview').classList.add('hidden');
+    }
+
+    function publishPost() {
+      if (!state.currentUser.isLoggedIn) {
+        openAuthModal('login');
+        showToast('Inicia sesión para publicar en el muro');
+        return;
+      }
+      const input = document.getElementById('post-input');
+      const category = document.getElementById('post-category').value;
+      const text = input.value.trim();
+
+      if (!text && !state.composerImage) {
+        showToast('Escribe un mensaje antes de publicar');
+        return;
+      }
+
+      const newPost = {
+        id: 'p' + Date.now(),
+        author: state.currentUser.name,
+        role: state.currentUser.portal,
+        avatar: state.currentUser.avatar,
+        time: 'Ahora mismo',
+        category: category,
+        content: text,
+        images: state.composerImage ? [state.composerImage] : [],
+        likes: 1,
+        likedByMe: true,
+        likedNames: 'Tú',
+        comments: []
+      };
+
+      state.posts.unshift(newPost);
+      input.value = '';
+      removeComposerImage();
+      renderPosts();
+      lucide.createIcons();
+      showToast('¡Publicado en el muro de tu comunidad!');
+    }
+
+    // Likes y Comentarios
+    function toggleLike(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      post.likedByMe = !post.likedByMe;
+      post.likes += post.likedByMe ? 1 : -1;
+      renderPosts();
+      lucide.createIcons();
+    }
+
+    function focusCommentInput(postId) {
+      const input = document.getElementById(`comment-input-${postId}`);
+      if (input) input.focus();
+    }
+
+    function addComment(e, postId) {
+      e.preventDefault();
+      const input = document.getElementById(`comment-input-${postId}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      const post = state.posts.find(p => p.id === postId);
+      if (post) {
+        post.comments.push({
+          author: state.currentUser.isLoggedIn ? state.currentUser.name : 'Vecino Invitado',
+          text
+        });
+        renderPosts();
+        lucide.createIcons();
+      }
+    }
+
+    function sharePost(author) {
+      showToast(`Enlace de la publicación de ${author} copiado para compartir`);
+    }
+
+    // Historias
+    let storyTimer = null;
+    function openStoryViewer(storyId) {
+      const story = state.stories.find(s => s.id === storyId);
+      if (!story) return;
+      story.seen = true;
+      renderStories();
+      lucide.createIcons();
+
+      document.getElementById('story-viewer-avatar').src = story.avatar;
+      document.getElementById('story-viewer-name').textContent = story.name;
+      document.getElementById('story-viewer-time').textContent = story.time;
+      document.getElementById('story-viewer-img').src = story.image;
+      document.getElementById('story-viewer-caption').textContent = story.caption;
+
+      const modal = document.getElementById('story-viewer-modal');
+      const bar = document.getElementById('story-progress-bar');
+      modal.classList.remove('hidden');
+      bar.style.width = '0%';
+
+      clearInterval(storyTimer);
+      let progress = 0;
+      storyTimer = setInterval(() => {
+        progress += 2.5;
+        bar.style.width = `${progress}%`;
+        if (progress >= 100) {
+          closeStoryViewer();
+        }
+      }, 100);
+    }
+
+    function closeStoryViewer() {
+      clearInterval(storyTimer);
+      document.getElementById('story-viewer-modal').classList.add('hidden');
+    }
+
+    function openCreateStoryModal() {
+      document.getElementById('create-story-modal').classList.remove('hidden');
+    }
+
+    function closeCreateStoryModal() {
+      document.getElementById('create-story-modal').classList.add('hidden');
+    }
+
+    function handleCreateStory(e) {
+      e.preventDefault();
+      const caption = document.getElementById('new-story-caption').value.trim();
+      const image = document.getElementById('new-story-bg').value;
+      if (!caption) return;
+
+      state.stories.unshift({
+        id: 's' + Date.now(),
+        name: state.currentUser.name,
+        avatar: state.currentUser.avatar,
+        time: 'Ahora mismo',
+        image,
+        caption,
+        seen: false
+      });
+
+      document.getElementById('new-story-caption').value = '';
+      closeCreateStoryModal();
+      renderStories();
+      lucide.createIcons();
+      showToast('¡Tu historia ya es visible para los vecinos!');
+    }
+
+    // Anuncios y Servicios
+    function openAdModal() {
+      document.getElementById('ad-modal').classList.remove('hidden');
+    }
+
+    function closeAdModal() {
+      document.getElementById('ad-modal').classList.add('hidden');
+    }
+
+    function handleCreateAd(e) {
+      e.preventDefault();
+      const title = document.getElementById('ad-title').value.trim();
+      const price = document.getElementById('ad-price').value.trim();
+      const category = document.getElementById('ad-icon-type').value;
+      const desc = document.getElementById('ad-desc').value.trim();
+
+      const categoryImages = {
+        clases: 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?auto=format&fit=crop&w=300&q=80',
+        hogar: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=300&q=80',
+        cuidado: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=300&q=80',
+        evento: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=300&q=80'
+      };
+
+      state.ads.unshift({
+        id: 'ad' + Date.now(),
+        title,
+        provider: state.currentUser.name,
+        price,
+        category,
+        desc,
+        image: categoryImages[category]
+      });
+
+      e.target.reset();
+      closeAdModal();
+      renderAds();
+      lucide.createIcons();
+      showToast('¡Anuncio publicado en Anuncios Locales!');
+    }
+
+    function contactService(serviceTitle, providerName) {
+      openChatWith(
+        `${providerName} (${serviceTitle})`,
+        'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80',
+        'Servicio Local',
+        `Hola ${providerName}, me interesa tu anuncio de "${serviceTitle}" en VeciNexo.`
+      );
+    }
+
+    // Comunidad y Vecinos
+    function acceptNeighbor(id) {
+      const n = state.neighbors.find(x => x.id === id);
+      if (n) {
+        n.status = 'connected';
+        renderNeighbors();
+        lucide.createIcons();
+        showToast(`¡Ahora estás conectado con ${n.name}!`);
+      }
+    }
+
+    function ignoreNeighbor(id) {
+      const n = state.neighbors.find(x => x.id === id);
+      if (n) {
+        n.status = 'none';
+        renderNeighbors();
+        lucide.createIcons();
+      }
+    }
+
+    function requestNeighbor(id) {
+      const n = state.neighbors.find(x => x.id === id);
+      if (n) {
+        n.status = 'connected';
+        renderNeighbors();
+        lucide.createIcons();
+        showToast(`Solicitud enviada y conectada con ${n.name}`);
+      }
+    }
+
+    // Chats
+    function selectChat(chatId) {
+      state.activeChatId = chatId;
+      renderChats();
+      lucide.createIcons();
+    }
+
+    function openChatWith(name, avatar, portal, prefillMessage = '') {
+      let chat = state.chats.find(c => c.name === name);
+      if (!chat) {
+        chat = {
+          id: 'c' + Date.now(),
+          name,
+          portal,
+          avatar,
+          online: true,
+          messages: [
+            { from: 'them', text: `¡Hola! Soy ${name}. ¿En qué puedo ayudarte?`, time: 'Ahora' }
+          ]
+        };
+        state.chats.unshift(chat);
+      }
+      state.activeChatId = chat.id;
+      switchTab('mensajes');
+      renderChats();
+      lucide.createIcons();
+      if (prefillMessage) {
+        document.getElementById('chat-input').value = prefillMessage;
+        document.getElementById('chat-input').focus();
+      }
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      if (chat) {
+        chat.messages.push({ from: 'me', text, time: 'Ahora' });
+        input.value = '';
+        renderChats();
+        lucide.createIcons();
+
+        // Respuesta simulada del vecino
+        setTimeout(() => {
+          chat.messages.push({
+            from: 'them',
+            text: '¡Recibido vecino! Te contesto en un momento con todos los detalles.',
+            time: 'Ahora'
+          });
+          if (state.activeTab === 'mensajes') {
+            renderChats();
+            lucide.createIcons();
+          }
+        }, 900);
+      }
+    }
+
+    // Autenticación / Modales
+    let authMode = 'login';
+    function openAuthModal(mode = 'login') {
+      setAuthMode(mode);
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('auth-modal-title').textContent = isSignup ? 'Crear Cuenta Vecinal' : 'Iniciar Sesión en VeciNexo';
+      document.getElementById('signup-name-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Registrarme en el Rellano' : 'Entrar al Rellano';
+
+      document.getElementById('tab-login-btn').className = !isSignup
+        ? 'py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all'
+        : 'py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all';
+      document.getElementById('tab-signup-btn').className = isSignup
+        ? 'py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all'
+        : 'py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all';
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (authMode === 'signup') {
+        const rawName = document.getElementById('auth-name').value.trim() || 'Nuevo Vecino';
+        state.currentUser = {
+          name: rawName.split('(')[0].trim(),
+          portal: rawName.includes('(') ? rawName.split('(')[1].replace(')', '') : 'Portal 2 · 1ºA',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+          isLoggedIn: true
+        };
+        showToast(`¡Bienvenido al Rellano, ${state.currentUser.name}!`);
+      } else {
+        state.currentUser.isLoggedIn = true;
+        showToast(`Sesión iniciada como ${state.currentUser.name}`);
+      }
+      closeAuthModal();
+      renderAuthHeader();
+      lucide.createIcons();
+    }
+
+    function quickSwitchUser(name, portal, avatar) {
+      state.currentUser = { name, portal, avatar, isLoggedIn: true };
+      closeAuthModal();
+      renderAuthHeader();
+      lucide.createIcons();
+      showToast(`Cambiado al perfil de ${name}`);
+    }
+
+    function logoutUser() {
+      state.currentUser.isLoggedIn = false;
+      renderAuthHeader();
+      lucide.createIcons();
+      showToast('Has cerrado sesión');
+    }
+
+    // Toast helper
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3200);
+    }
+
+    // Inicialización al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
