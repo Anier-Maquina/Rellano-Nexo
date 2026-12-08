@@ -82,12 +82,11 @@
       height: calc(64px + env(safe-area-inset-bottom, 0px));
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
-    .demo-ads-viewport { overflow: hidden; min-width: 0; }
-    .demo-ads-track { display: flex; width: max-content; animation: scroll-demo-ads 80s linear infinite; }
+    .demo-ads-viewport { overflow-x: auto; overflow-y: hidden; min-width: 0; scrollbar-width: none; }
+    .demo-ads-viewport::-webkit-scrollbar { display: none; }
+    .demo-ads-track { display: flex; width: max-content; }
     .demo-ads-group { display: flex; align-items: center; gap: 12px; min-width: 100vw; padding-right: 12px; box-sizing: border-box; }
-    .demo-ads-track.is-paused { animation-play-state: paused; }
-    @keyframes scroll-demo-ads { to { transform: translateX(-50%); } }
-    #nexo-services-dialog, #nexo-contact-dialog {
+    #nexo-services-dialog, #nexo-contact-dialog, #new-group-dialog, #contact-dialog, #ad-dialog {
       width: min(42rem, calc(100% - 2rem));
       max-height: calc(100dvh - 2rem);
       margin: auto;
@@ -96,7 +95,9 @@
       border-radius: 1rem;
       overflow-y: auto;
     }
-    #nexo-services-dialog::backdrop, #nexo-contact-dialog::backdrop {
+    #new-group-dialog, #contact-dialog { max-width: 28rem; }
+    #ad-dialog { max-width: 32rem; }
+    #nexo-services-dialog::backdrop, #nexo-contact-dialog::backdrop, #new-group-dialog::backdrop, #contact-dialog::backdrop, #ad-dialog::backdrop {
       background: rgba(15, 23, 42, .55);
     }
     @media (min-width: 768px) {
@@ -105,7 +106,6 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .demo-ads-viewport { overflow-x: auto; }
-      .demo-ads-track { animation: none; }
       .demo-ads-group[aria-hidden="true"], #demo-ads-pause { display: none; }
     }
   </style>
@@ -118,19 +118,23 @@
       
       <!-- Logo El Rellano -->
       <div class="flex items-center shrink-0">
-      <a href="#" onclick="switchTab('inicio'); return false;" class="flex items-center gap-2 shrink-0 group">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />
-            <circle cx="12" cy="11.5" r="1.7" />
-            <path d="M8.8 18c.3-2 1.4-3 3.2-3s2.9 1 3.2 3" />
-          </svg>
-        </div>
-        <span class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap">El Rellano</span>
-      </a>
-      <button type="button" onclick="document.getElementById('nexo-services-dialog').showModal()" aria-label="Abrir servicios de Nexo" aria-haspopup="dialog" class="p-2 text-brand-700 hover:bg-brand-50 rounded-xl">
-        <i data-lucide="megaphone" class="w-5 h-5"></i>
-      </button>
+        <a href="#" onclick="switchTab('inicio'); return false;" class="flex items-center gap-2 shrink-0 group">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />
+              <circle cx="12" cy="11.5" r="1.7" />
+              <path d="M8.8 18c.3-2 1.4-3 3.2-3s2.9 1 3.2 3" />
+            </svg>
+          </div>
+          <span class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap">El Rellano</span>
+        </a>
+        <button type="button" onclick="document.getElementById('nexo-services-dialog').showModal()" aria-label="Abrir servicios de Nexo" aria-haspopup="dialog" class="p-1.5 sm:p-2 text-brand-700 hover:bg-brand-50 rounded-xl">
+          <i data-lucide="megaphone" class="w-5 h-5"></i>
+        </button>
+        <button type="button" onclick="switchTab('notificaciones')" aria-label="Notificaciones" title="Notificaciones" class="relative p-1.5 sm:p-2 text-slate-600 hover:text-brand-700 hover:bg-brand-50 rounded-xl">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span id="notification-badge" class="hidden absolute top-1 right-1 w-2 h-2 bg-coral-500 rounded-full"></span>
+        </button>
       </div>
 
       <!-- Barra de Búsqueda Central (Escritorio) -->
@@ -154,7 +158,7 @@
         <!-- Renderizado dinámicamente por JS -->
       </div>
 
-      <div class="flex items-center gap-0 sm:gap-2">
+      <div class="flex items-center gap-0.5 sm:gap-2">
         <button onclick="openAuthModal('login')" id="mobile-auth-btn" class="md:hidden px-1 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 rounded-xl transition-colors whitespace-nowrap">
           Iniciar sesión
         </button>
@@ -206,7 +210,50 @@
     </div>
   </dialog>
 
-  <!-- ==================== CONTENEDOR PRINCIPAL 3 COLUMNAS ==================== -->
+  <dialog id="new-group-dialog" aria-labelledby="new-group-title">
+    <form onsubmit="createChatGroup(event)" class="bg-white p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="new-group-title" class="text-lg font-bold text-slate-900">Nuevo grupo vecinal</h2>
+        <button type="button" onclick="document.getElementById('new-group-dialog').close()" aria-label="Cerrar" class="p-2 text-slate-500 hover:bg-slate-100 rounded-xl">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <label class="block mt-4 text-sm font-semibold text-slate-700">
+        Nombre del grupo
+        <input id="new-group-name" type="text" maxlength="40" required placeholder="Ej. Portal 2 · Huerto urbano" class="block w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-xl text-sm font-normal outline-none focus:ring-2 focus:ring-brand-500" />
+      </label>
+      <fieldset class="mt-4">
+        <legend class="text-sm font-semibold text-slate-700">Añadir vecinos</legend>
+        <div id="new-group-members" class="mt-2 max-h-52 overflow-y-auto space-y-1"></div>
+      </fieldset>
+      <p id="new-group-error" role="alert" class="hidden mt-3 text-xs font-semibold text-coral-500"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('new-group-dialog').close()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
+        <button type="submit" class="px-4 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl">Crear grupo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="contact-dialog" aria-labelledby="contact-title">
+    <div class="bg-white p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="contact-title" class="text-lg font-bold text-slate-900">Nuevo mensaje</h2>
+        <button type="button" onclick="document.getElementById('contact-dialog').close()" aria-label="Cerrar" class="p-2 text-slate-500 hover:bg-slate-100 rounded-xl"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <input id="contact-search" type="search" oninput="renderContactList(this.value)" placeholder="Buscar contacto" aria-label="Buscar contacto" class="block w-full mt-3 px-3 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+      <div id="contact-list" class="mt-3 max-h-72 overflow-y-auto"></div>
+    </div>
+  </dialog>
+
+  <dialog id="ad-dialog" aria-labelledby="ad-dialog-title">
+    <div class="bg-white p-6 relative">
+      <button type="button" onclick="document.getElementById('ad-dialog').close()" aria-label="Cerrar publicidad" class="absolute top-3 right-3 p-2 text-slate-500 hover:bg-slate-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <p class="text-[11px] font-semibold text-slate-500 uppercase">Publicidad demo</p>
+      <h2 id="ad-dialog-title" class="mt-1 pr-8 text-2xl font-extrabold text-slate-900"></h2>
+      <p id="ad-dialog-desc" class="mt-2 text-sm text-slate-600"></p>
+      <div id="ad-dialog-links" class="mt-5 flex flex-wrap gap-2"></div>
+    </div>
+  </dialog>
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-2 pb-10">
     <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
 
@@ -335,8 +382,12 @@
               <a href="https://nexo.serviciosgrupoada.es" class="text-xs font-semibold text-brand-600 hover:text-brand-700">Publicar en Nexo</a>
             </div>
             <p class="text-xs text-slate-500 mb-3">Ejemplos ficticios; conexión con Nexo pendiente.</p>
-            <div id="mobile-ads-carousel" class="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1">
-              <!-- Renderizado por JS -->
+            <div class="relative">
+              <button type="button" onclick="scrollServices(-1)" aria-label="Servicios anteriores" class="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-white shadow-md border border-slate-200 text-slate-700 hover:bg-slate-50"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <div id="mobile-ads-carousel" class="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1 scroll-smooth">
+                <!-- Renderizado por JS -->
+              </div>
+              <button type="button" onclick="scrollServices(1)" aria-label="Servicios siguientes" class="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-white shadow-md border border-slate-200 text-slate-700 hover:bg-slate-50"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
             </div>
           </div>
 
@@ -385,7 +436,10 @@
         <div id="view-notificaciones" class="hidden space-y-4 animate-fade-in">
           <div class="bg-white rounded-2xl p-5 border border-slate-200/70">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="text-lg font-bold text-slate-900">Notificaciones</h2>
+              <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="switchTab('inicio')" aria-label="Volver al menú principal" class="w-9 h-9 -ml-2 shrink-0 flex items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+                <h2 class="text-lg font-bold text-slate-900">Notificaciones</h2>
+              </div>
               <button onclick="markNotificationsRead()" class="text-xs font-semibold text-brand-700">Marcar como leídas</button>
             </div>
             <p class="text-xs text-slate-500 mt-1">Actividad simulada durante esta sesión.</p>
@@ -413,39 +467,115 @@
         </div>
 
         <!-- ==================== VISTA 3: MENSAJES (CHAT VECINAL) ==================== -->
-        <div id="view-mensajes" class="hidden animate-fade-in">
-          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/70 overflow-hidden flex flex-col sm:flex-row h-[520px]">
-            <!-- Lista de conversaciones -->
-            <div class="w-full sm:w-1/3 border-b sm:border-b-0 sm:border-r border-slate-100 flex flex-col">
-              <div class="p-3.5 border-b border-slate-100 font-bold text-sm text-slate-800 flex items-center justify-between">
-                <span>Chats Vecinales</span>
-                <span class="text-xs font-normal text-slate-400">Demostración local</span>
+        <div id="view-mensajes" class="hidden fixed inset-0 !m-0 z-[45] bg-slate-100">
+          <div class="bg-white overflow-hidden relative h-full max-w-3xl mx-auto sm:border-x sm:border-slate-200">
+            <!-- Panel 1: lista de chats -->
+            <div id="chat-list-panel" class="flex flex-col h-full">
+              <div class="px-3 pt-3 pb-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1 min-w-0">
+                  <button type="button" onclick="switchTab('inicio')" aria-label="Salir de Mensajes" class="w-9 h-10 shrink-0 flex items-center justify-center rounded-full text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                  </button>
+                  <h2 class="text-xl font-extrabold text-brand-700">Chats</h2>
+                </div>
+                <div class="relative flex items-center gap-1.5 shrink-0">
+                  <button type="button" id="new-group-btn" onclick="openNewGroupDialog()" class="shrink-0 flex items-center gap-1.5 px-3 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-full transition-colors">
+                    <i data-lucide="users" class="w-4 h-4"></i> Nuevo grupo
+                  </button>
+                  <button type="button" onclick="toggleChatMenu('list-menu', event)" aria-label="Más opciones" aria-haspopup="menu" class="w-9 h-10 flex items-center justify-center rounded-full text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                  </button>
+                  <div id="list-menu" role="menu" class="chat-menu hidden absolute right-0 top-full mt-1 z-20 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1 text-sm text-slate-800">
+                    <button type="button" role="menuitem" onclick="openNewGroupDialog()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Nuevo grupo</button>
+                    <button type="button" role="menuitem" onclick="markAllChatsRead()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Marcar todo como leído</button>
+                  </div>
+                </div>
               </div>
-              <div id="chat-list" class="flex sm:flex-col overflow-x-auto sm:overflow-y-auto divide-x sm:divide-x-0 sm:divide-y divide-slate-100">
+              <div class="px-4 pb-2">
+                <label class="flex items-center gap-2 bg-slate-100 rounded-full px-4 py-2.5">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                  <input type="search" id="chat-search" oninput="filterChats(this.value)" placeholder="Buscar grupos y contactos" aria-label="Buscar grupos y contactos" class="flex-1 min-w-0 bg-transparent text-sm outline-none" />
+                </label>
+              </div>
+              <div id="chat-filters" class="px-4 pb-2 flex gap-2 overflow-x-auto no-scrollbar"></div>
+              <div id="chat-list" class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
                 <!-- Renderizado por JS -->
               </div>
+              <button type="button" onclick="openContactDialog()" aria-label="Nuevo mensaje a un contacto" class="absolute bottom-6 right-5 z-10 w-14 h-14 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg flex items-center justify-center"><i data-lucide="contact" class="w-6 h-6"></i></button>
             </div>
-            <!-- Ventana de chat activa -->
-            <div class="flex-1 flex flex-col bg-slate-50/50 min-h-0">
-              <div id="chat-header" class="p-3.5 bg-white border-b border-slate-100 flex items-center justify-between">
+            <div id="chat-conversation-panel" class="hidden flex-col h-full bg-[#f5f7f4] min-h-0">
+              <div id="chat-header" class="min-h-16 px-2 sm:px-4 py-2 bg-brand-600 text-white flex items-center justify-between gap-2">
                 <!-- Cabecera chat -->
               </div>
-              <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3">
+              <div id="chat-msg-search-bar" class="hidden items-center gap-2 px-3 py-2 bg-white border-b border-slate-100">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                <input type="search" id="chat-msg-search" oninput="filterChatMessages(this.value)" placeholder="Buscar en el chat" aria-label="Buscar en el chat" class="flex-1 min-w-0 text-sm outline-none" />
+                <button type="button" onclick="toggleChatSearch(false)" aria-label="Cerrar búsqueda" class="w-8 h-8 flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+              </div>
+              <div id="chat-messages" aria-live="polite" class="flex-1 min-h-0 p-3 sm:p-5 overflow-y-auto space-y-3 bg-[#f4f6f2]">
                 <!-- Mensajes -->
               </div>
-              <form onsubmit="sendChatMessage(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2">
-                <input 
-                  type="text" 
-                  id="chat-input" 
-                  placeholder="Escribe un mensaje a tu vecino..." 
-                  class="flex-1 bg-slate-100 rounded-xl px-3.5 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500"
-                />
-                <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white p-2.5 rounded-xl transition-colors">
+              <form id="chat-form" onsubmit="sendChatMessage(event)" class="relative p-2 bg-[#f5f7f4] border-t border-slate-100 flex items-center gap-2">
+                <div id="emoji-panel" class="chat-menu hidden absolute bottom-full left-2 right-2 mb-1 z-20 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 grid grid-cols-8 gap-1 text-2xl"></div>
+                <div id="attach-menu" role="menu" class="chat-menu hidden absolute bottom-full right-2 mb-1 z-20 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-1 text-sm text-slate-800">
+                  <button type="button" role="menuitem" onclick="pickChatFile('document')" class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50"><i data-lucide="file-text" class="w-5 h-5 text-violet-600"></i> Documento</button>
+                  <button type="button" role="menuitem" onclick="pickChatFile('gallery')" class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50"><i data-lucide="image" class="w-5 h-5 text-sky-600"></i> Fotos y vídeos</button>
+                  <button type="button" role="menuitem" onclick="shareChatLocation()" class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50"><i data-lucide="map-pin" class="w-5 h-5 text-emerald-600"></i> Ubicación</button>
+                  <button type="button" role="menuitem" onclick="shareChatContact()" class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50"><i data-lucide="user" class="w-5 h-5 text-amber-600"></i> Contacto</button>
+                </div>
+                <input type="file" id="chat-file-input" class="hidden" onchange="handleChatFile(this)" />
+                <input type="file" id="chat-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleChatFile(this, 'gallery')" />
+                <div id="chat-input-wrap" class="flex-1 min-w-0 flex items-center bg-white rounded-full shadow-sm pl-1 pr-1">
+                  <button type="button" onclick="toggleEmojiPanel(event)" aria-label="Emoji" class="w-9 h-10 shrink-0 flex items-center justify-center text-slate-500 hover:text-brand-600">
+                    <i data-lucide="smile" class="w-5 h-5"></i>
+                  </button>
+                  <input
+                    type="text"
+                    id="chat-input"
+                    oninput="updateComposerButtons()"
+                    placeholder="Escribe un mensaje..."
+                    aria-label="Escribe un mensaje"
+                    autocomplete="off"
+                    class="flex-1 min-w-0 bg-transparent px-1 py-3 text-sm outline-none"
+                  />
+                  <button type="button" onclick="toggleChatMenu('attach-menu', event)" aria-label="Adjuntar" aria-haspopup="menu" class="w-9 h-10 shrink-0 flex items-center justify-center text-slate-500 hover:text-brand-600">
+                    <i data-lucide="paperclip" class="w-5 h-5"></i>
+                  </button>
+                  <button type="button" id="chat-camera-btn" onclick="document.getElementById('chat-camera-input').click()" aria-label="Cámara" class="w-9 h-10 shrink-0 flex items-center justify-center text-slate-500 hover:text-brand-600">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                  </button>
+                </div>
+                <div id="voice-recorder" class="hidden flex-1 min-w-0 items-center gap-2 bg-rose-50 rounded-full pl-4 pr-1.5 py-1.5" role="status">
+                  <span class="w-2.5 h-2.5 rounded-full bg-coral-500 animate-pulse shrink-0"></span>
+                  <span class="text-sm font-semibold text-rose-700">Grabando</span>
+                  <span id="voice-timer" class="text-sm tabular-nums text-rose-700">0:00</span>
+                  <button type="button" onclick="cancelVoiceNote()" aria-label="Descartar nota de voz" class="ml-auto w-9 h-9 shrink-0 flex items-center justify-center rounded-full text-slate-500 hover:bg-rose-100">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <button type="button" id="voice-btn" onclick="toggleVoiceRecording()" aria-label="Grabar nota de voz" aria-pressed="false" class="w-11 h-11 shrink-0 bg-brand-100 hover:bg-brand-50 text-brand-700 flex items-center justify-center rounded-full transition-colors">
+                  <i data-lucide="mic" class="w-5 h-5"></i>
+                </button>
+                <button type="submit" id="chat-send-btn" aria-label="Enviar mensaje" class="hidden w-11 h-11 shrink-0 bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center rounded-full transition-colors">
                   <i data-lucide="send" class="w-4 h-4"></i>
                 </button>
               </form>
             </div>
           </div>
+          <dialog id="call-dialog" class="p-0 rounded-3xl bg-slate-900 text-white w-[90vw] max-w-sm backdrop:bg-black/70 m-auto">
+            <div class="flex flex-col items-center gap-3 px-6 py-10 text-center">
+              <div id="call-avatar" class="w-24 h-24 rounded-full bg-white/10 flex items-center justify-center overflow-hidden"></div>
+              <h3 id="call-name" class="text-xl font-bold"></h3>
+              <p id="call-status" class="text-sm text-white/70" role="status">Llamando…</p>
+              <div class="flex items-center gap-5 mt-6">
+                <button type="button" id="call-mute-btn" onclick="toggleCallMute()" aria-pressed="false" aria-label="Silenciar micrófono" class="w-14 h-14 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"><i data-lucide="mic" class="w-6 h-6"></i></button>
+                <button type="button" onclick="endCall()" aria-label="Colgar" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center"><i data-lucide="phone-off" class="w-7 h-7"></i></button>
+              </div>
+            </div>
+          </dialog>
+          <dialog id="chat-info-dialog" class="p-0 rounded-3xl bg-white w-[90vw] max-w-sm backdrop:bg-black/50 m-auto">
+            <div id="chat-info-body" class="p-6"></div>
+          </dialog>
         </div>
 
         <!-- ==================== VISTA 4: ANUNCIOS COMPLETOS ==================== -->
@@ -514,11 +644,6 @@
       <i data-lucide="building-2" class="w-5 h-5"></i>
       <span class="text-[9px]">Comunidad</span>
     </button>
-    <button onclick="switchTab('notificaciones')" data-mobile-tab="notificaciones" aria-label="Notificaciones" class="mobile-nav-btn relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-slate-500 font-medium">
-      <i data-lucide="bell" class="w-5 h-5"></i>
-      <span class="text-[9px]">Avisos</span>
-      <span id="notification-badge" class="hidden absolute top-0 right-1 w-2 h-2 bg-coral-500 rounded-full"></span>
-    </button>
     <button onclick="switchTab('ajustes')" data-mobile-tab="ajustes" aria-label="Perfil y ajustes" class="mobile-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-slate-500 font-medium">
       <i data-lucide="menu" class="w-5 h-5"></i>
       <span class="text-[9px]">Ajustes</span>
@@ -527,33 +652,33 @@
 
   <section class="fixed-ads fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]" aria-label="Publicidad ficticia de demostración">
     <div class="h-16 flex items-center">
-      <div class="demo-ads-viewport flex-1" tabindex="0" aria-label="Ejemplos de publicidad">
+      <div id="demo-ads-viewport" class="demo-ads-viewport flex-1" tabindex="0" aria-label="Ejemplos de publicidad" onclick="openAdFromEvent(event)">
         <div id="demo-ads-track" class="demo-ads-track">
           <div class="demo-ads-group">
-            <div class="w-56 shrink-0 rounded-xl bg-amber-50 border border-amber-100 px-3 py-1.5">
+            <button type="button" data-ad="0" class="w-56 shrink-0 text-left rounded-xl bg-amber-50 border border-amber-100 px-3 py-1.5">
               <p class="text-[10px] font-semibold text-amber-700 uppercase">Publicidad demo</p>
               <p class="text-xs font-bold text-slate-800">Sabores de tu barrio</p>
               <p class="text-[11px] text-slate-600">Una panadería de ejemplo</p>
-            </div>
-            <div class="w-56 shrink-0 rounded-xl bg-sky-50 border border-sky-100 px-3 py-1.5">
+            </button>
+            <button type="button" data-ad="1" class="w-56 shrink-0 text-left rounded-xl bg-sky-50 border border-sky-100 px-3 py-1.5">
               <p class="text-[10px] font-semibold text-sky-700 uppercase">Publicidad demo</p>
               <p class="text-xs font-bold text-slate-800">Muévete cada día</p>
               <p class="text-[11px] text-slate-600">Un gimnasio de ejemplo</p>
-            </div>
-            <div class="w-56 shrink-0 rounded-xl bg-rose-50 border border-rose-100 px-3 py-1.5">
+            </button>
+            <button type="button" data-ad="2" class="w-56 shrink-0 text-left rounded-xl bg-rose-50 border border-rose-100 px-3 py-1.5">
               <p class="text-[10px] font-semibold text-rose-700 uppercase">Publicidad demo</p>
               <p class="text-xs font-bold text-slate-800">Ideas para tu hogar</p>
               <p class="text-[11px] text-slate-600">Una tienda de ejemplo</p>
-            </div>
-            <div class="w-56 shrink-0 rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-1.5">
+            </button>
+            <button type="button" data-ad="3" class="w-56 shrink-0 text-left rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-1.5">
               <p class="text-[10px] font-semibold text-emerald-700 uppercase">Publicidad demo</p>
               <p class="text-xs font-bold text-slate-800">Un respiro verde</p>
               <p class="text-[11px] text-slate-600">Un vivero de ejemplo</p>
-            </div>
+            </button>
           </div>
         </div>
       </div>
-      <button id="demo-ads-pause" type="button" onclick="toggleDemoAds()" aria-label="Pausar publicidad de demostración" aria-pressed="false" class="absolute right-2 p-2 text-slate-600 bg-white/90 rounded-full shadow-sm"><i data-lucide="pause" class="w-4 h-4"></i></button>
+      <button id="demo-ads-pause" type="button" onclick="toggleDemoAds()" aria-label="Pausar publicidad de demostración" aria-pressed="false" class="shrink-0 p-2 mr-1 text-slate-600 hover:bg-slate-100 rounded-full"><i data-lucide="pause" class="w-4 h-4"></i></button>
     </div>
   </section>
 
@@ -705,6 +830,7 @@
   <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
   <script>
     // Estado inicial de la aplicación
+    const demoGroupStart = Date.now() - 50 * 60 * 1000;
     const state = {
       currentUser: {
         id: 'demo:Elena M.',
@@ -881,11 +1007,27 @@
       ],
       chats: [
         {
+          id: 'group-portal-1',
+          name: 'Vecinos · Portal 1',
+          portal: 'Grupo vecinal',
+          isGroup: true,
+          participants: ['Carmen G.', 'Javier Ortega', 'María Gómez', 'Pablo R.', 'Marta L.', 'Elena M.'],
+          messages: [
+            { from: 'them', sender: 'Carmen G.', text: '¡Buenos días, vecinos! ¿Alguien ha visto un paquete pequeño junto a los buzones?', timestamp: demoGroupStart },
+            { from: 'them', sender: 'Javier Ortega', text: 'Lo he recogido para que no se quede en la entrada. Es para Marta.', timestamp: demoGroupStart + 8 * 60000 },
+            { from: 'them', sender: 'Marta L.', text: '¡Sí, es mío! Gracias, Javier. Bajo a por él en un momento.', timestamp: demoGroupStart + 16 * 60000 },
+            { from: 'me', sender: 'Elena M.', text: 'Gracias por avisar por aquí. También han dejado correspondencia en el portal.', timestamp: demoGroupStart + 25 * 60000 },
+            { from: 'them', sender: 'María Gómez', text: 'La he dejado ordenada en los casilleros. ¡Que tengáis buen día!', timestamp: demoGroupStart + 34 * 60000 },
+            { from: 'them', sender: 'Pablo R.', text: 'Perfecto, gracias a todos 😊', timestamp: demoGroupStart + 42 * 60000 }
+          ]
+        },
+        {
           id: 'c1',
           name: 'Sra. Carmen G.',
           portal: 'Portal 1 · 1ºB',
           avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
           online: true,
+          unread: 2,
           messages: [
             { from: 'them', text: '¡Hola Elena! ¿Te guardo algún libro de recetas en el mercadillo?', time: '11:15' },
             { from: 'me', text: '¡Hola Carmen! Sí por favor, uno de postres tradicionales si queda.', time: '11:18' },
@@ -908,12 +1050,17 @@
           portal: 'Anuncio Local',
           avatar: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=150&q=80',
           online: false,
+          unread: 1,
           messages: [
             { from: 'them', text: '¡Hola! Este viernes por la tarde tengo disponibilidad sin problema.', time: 'Lun' }
           ]
         }
       ],
-      activeChatId: 'c1'
+      activeChatId: null,
+      chatFilter: '',
+      chatTab: 'all',
+      chatMsgFilter: '',
+      chatSearchOpen: false
     };
 
     // ==================== RENDERIZADO PRINCIPAL ====================
@@ -1151,8 +1298,55 @@
     }
 
     // 4. Anuncios Locales (Columna derecha escritorio + Carrusel móvil + Vista completa)
+    const DEMO_ADS = [
+      { title: 'Sabores de tu barrio', desc: 'Una panadería de ejemplo con pan artesano, bollería y encargos para toda la comunidad.', links: [['Visitar web', 'https://example.com/panaderia'], ['Llamar', 'tel:+34900000001']] },
+      { title: 'Muévete cada día', desc: 'Un gimnasio de ejemplo con clases dirigidas y una semana de prueba para vecinos.', links: [['Ver clases', 'https://example.com/gimnasio'], ['Escribir', 'mailto:gimnasio@example.com']] },
+      { title: 'Ideas para tu hogar', desc: 'Una tienda de ejemplo con decoración, pequeño mobiliario y ofertas de temporada.', links: [['Ver tienda', 'https://example.com/tienda']] },
+      { title: 'Un respiro verde', desc: 'Un vivero de ejemplo con plantas de interior, macetas y asesoramiento para tu terraza.', links: [['Visitar web', 'https://example.com/vivero'], ['Llamar', 'tel:+34900000004']] }
+    ];
+    const adsScroll = { pos: 0, paused: false, hover: false, last: 0, speed: 36 };
+
+    function adsViewport() { return document.getElementById('demo-ads-viewport'); }
+
+    function tickDemoAds(now) {
+      const viewport = adsViewport();
+      const half = viewport.scrollWidth / 2;
+      const dt = Math.min(now - adsScroll.last, 100) / 1000;
+      adsScroll.last = now;
+      if (Math.abs(viewport.scrollLeft - adsScroll.pos) > 3) adsScroll.pos = viewport.scrollLeft;
+      if (!adsScroll.paused && !adsScroll.hover && !document.getElementById('ad-dialog').open && half > 0) {
+        adsScroll.pos += adsScroll.speed * dt;
+        if (adsScroll.pos >= half) adsScroll.pos -= half;
+        viewport.scrollLeft = adsScroll.pos;
+      }
+      requestAnimationFrame(tickDemoAds);
+    }
+
+    function scrollServices(direction) {
+      const carousel = document.getElementById('mobile-ads-carousel');
+      carousel.scrollBy({ left: direction * carousel.clientWidth * 0.8, behavior: 'smooth' });
+    }
+
+    function openAdFromEvent(event) {
+      const card = event.target.closest('[data-ad]');
+      if (!card) return;
+      const ad = DEMO_ADS[Number(card.dataset.ad)];
+      document.getElementById('ad-dialog-title').textContent = ad.title;
+      document.getElementById('ad-dialog-desc').textContent = ad.desc;
+      const links = document.getElementById('ad-dialog-links');
+      links.replaceChildren(...ad.links.map(([label, href]) => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.textContent = label;
+        if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+        a.className = 'px-4 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl';
+        return a;
+      }));
+      document.getElementById('ad-dialog').showModal();
+    }
+
     function toggleDemoAds() {
-      const paused = document.getElementById('demo-ads-track').classList.toggle('is-paused');
+      const paused = adsScroll.paused = !adsScroll.paused;
       const button = document.getElementById('demo-ads-pause');
       button.innerHTML = `<i data-lucide="${paused ? 'play' : 'pause'}" class="w-4 h-4"></i>`;
       button.setAttribute('aria-label', `${paused ? 'Reanudar' : 'Pausar'} publicidad de demostración`);
@@ -1307,50 +1501,422 @@
     }
 
     // 6. Mensajes / Chat Vecinal
-    function renderChats() {
+    function chatLastMessage(chat) {
+      return chat.messages.reduce((latest, message) => {
+        if (!latest) return message;
+        const latestTimestamp = Number.isFinite(latest.timestamp) ? latest.timestamp : -Infinity;
+        const messageTimestamp = Number.isFinite(message.timestamp) ? message.timestamp : -Infinity;
+        return messageTimestamp >= latestTimestamp ? message : latest;
+      }, null);
+    }
+
+    function formatChatListTime(timestamp) {
+      if (!Number.isFinite(timestamp)) return '';
+      const date = new Date(timestamp);
+      const now = new Date();
+      if (date.toDateString() === now.toDateString()) {
+        return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      }
+      const yesterday = new Date(now);
+      yesterday.setDate(now.getDate() - 1);
+      if (date.toDateString() === yesterday.toDateString()) return 'Ayer';
+      return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    }
+
+    function filterChats(value) {
+      state.chatFilter = value;
+      renderChatList();
+      lucide.createIcons();
+    }
+
+    function showChatList() {
+      cancelVoiceNote();
+      state.activeChatId = null;
+      renderChats();
+      lucide.createIcons();
+    }
+
+    function renderChatList() {
       const chatList = document.getElementById('chat-list');
+      const query = (state.chatFilter || '').trim().toLowerCase();
+      const totalUnread = state.chats.filter(chat => chat.unread > 0).length;
+      document.getElementById('chat-filters').innerHTML = [
+        ['all', 'Todos'],
+        ['unread', totalUnread ? `No leídos ${totalUnread}` : 'No leídos'],
+        ['groups', 'Grupos']
+      ].map(([key, label]) => `<button type="button" onclick="setChatTab('${key}')" aria-pressed="${state.chatTab === key}" class="shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium border ${state.chatTab === key ? 'bg-brand-100 text-brand-700 border-brand-100' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${escapeHtml(label)}</button>`).join('');
+      const rows = state.chats
+        .map(chat => {
+          const latestMessage = chatLastMessage(chat);
+          const previewText = !latestMessage ? '' : latestMessage.type === 'voice' ? '🎤 Nota de voz'
+            : latestMessage.type === 'image' ? '📷 Foto'
+            : latestMessage.type === 'file' ? `📄 ${latestMessage.name}`
+            : latestMessage.text;
+          const preview = !latestMessage
+            ? 'Sin mensajes todavía'
+            : latestMessage.type === 'system'
+              ? latestMessage.text
+              : `${chat.isGroup || latestMessage.from === 'me' ? (latestMessage.from === 'me' ? 'Tú' : latestMessage.sender || chat.name) + ': ' : ''}${previewText}`;
+          return { chat, preview, timestamp: latestMessage && Number.isFinite(latestMessage.timestamp) ? latestMessage.timestamp : 0, fallbackTime: latestMessage?.time || '' };
+        })
+        .filter(row => state.chatTab === 'unread' ? row.chat.unread > 0 : state.chatTab === 'groups' ? row.chat.isGroup : true)
+        .filter(row => !query || `${row.chat.name} ${row.preview}`.toLowerCase().includes(query))
+        .sort((a, b) => b.timestamp - a.timestamp);
+
+      if (!rows.length) {
+        chatList.innerHTML = '<p class="p-8 text-center text-sm text-slate-500">No se encontraron grupos ni contactos.</p>';
+        return;
+      }
+      chatList.innerHTML = rows.map(({ chat: c, preview, timestamp, fallbackTime }) => `
+        <button type="button" onclick="selectChat('${c.id}')" class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50">
+          ${c.isGroup
+            ? '<div class="w-12 h-12 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center shrink-0"><i data-lucide="users" class="w-6 h-6"></i></div>'
+            : `<div class="relative shrink-0">
+                <img src="${escapeHtml(c.avatar)}" alt="" class="w-12 h-12 rounded-full object-cover" />
+                ${c.online ? '<span class="w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white absolute bottom-0 right-0"></span>' : ''}
+              </div>`}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-baseline justify-between gap-2">
+              <p class="text-[15px] ${c.unread > 0 ? 'font-extrabold' : 'font-bold'} text-slate-900 truncate">${escapeHtml(c.name)}</p>
+              <span class="text-[11px] shrink-0 ${c.unread > 0 ? 'text-brand-600 font-semibold' : 'text-slate-400'}">${escapeHtml(timestamp ? formatChatListTime(timestamp) : fallbackTime)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[13px] truncate ${c.unread > 0 ? 'text-slate-800 font-medium' : 'text-slate-500'}">${escapeHtml(preview)}</p>
+              <span class="flex items-center gap-1.5 shrink-0">
+                ${c.muted ? '<i data-lucide="bell-off" class="w-3.5 h-3.5 text-slate-400"></i>' : ''}
+                ${c.unread > 0 ? `<span class="min-w-5 h-5 px-1.5 rounded-full bg-brand-600 text-white text-[11px] font-bold flex items-center justify-center" aria-label="${c.unread} sin leer">${c.unread}</span>` : ''}
+              </span>
+            </div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function setChatTab(tab) {
+      state.chatTab = tab;
+      renderChatList();
+      lucide.createIcons();
+    }
+
+    function markAllChatsRead() {
+      state.chats.forEach(chat => { chat.unread = 0; });
+      closeChatMenus();
+      renderChatList();
+      lucide.createIcons();
+      showToast('Todos los chats marcados como leídos');
+    }
+
+    function closeChatMenus() {
+      document.querySelectorAll('.chat-menu').forEach(menu => menu.classList.add('hidden'));
+    }
+
+    function toggleChatMenu(id, event) {
+      event?.stopPropagation();
+      const menu = document.getElementById(id);
+      const wasHidden = menu.classList.contains('hidden');
+      closeChatMenus();
+      menu.classList.toggle('hidden', !wasHidden);
+    }
+
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.chat-menu')) closeChatMenus();
+    });
+
+    function renderChats() {
       const chatHeader = document.getElementById('chat-header');
       const chatMessages = document.getElementById('chat-messages');
+      const activeChat = state.chats.find(c => c.id === state.activeChatId);
+      if (activeChat) activeChat.unread = 0;
 
-      chatList.innerHTML = state.chats.map(c => {
-        const isActive = c.id === state.activeChatId;
-        const lastMsg = c.messages[c.messages.length - 1]?.text || '';
-        return `
-          <button onclick="selectChat('${c.id}')" class="flex items-center gap-2.5 p-3 text-left shrink-0 sm:shrink transition-colors ${isActive ? 'bg-brand-50/80' : 'hover:bg-slate-50'}">
-            <div class="relative shrink-0">
-              <img src="${c.avatar}" class="w-10 h-10 rounded-full object-cover" />
-              ${c.online ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white absolute bottom-0 right-0"></span>' : ''}
-            </div>
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(c.name)}</p>
-              <p class="text-[11px] text-slate-500 truncate max-w-[130px]">${escapeHtml(lastMsg)}</p>
+      renderChatList();
+      document.getElementById('chat-list-panel').classList.toggle('hidden', !!activeChat);
+      const conversation = document.getElementById('chat-conversation-panel');
+      conversation.classList.toggle('hidden', !activeChat);
+      conversation.classList.toggle('flex', !!activeChat);
+      if (!activeChat) return;
+
+      chatHeader.innerHTML = `
+        <div class="flex items-center gap-1 min-w-0 flex-1">
+          <button type="button" onclick="showChatList()" aria-label="Volver a chats" class="w-9 h-10 shrink-0 flex items-center justify-center rounded-full hover:bg-white/10">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </button>
+          <button type="button" onclick="openChatInfo()" aria-label="Información de ${escapeHtml(activeChat.name)}" class="flex items-center gap-1 min-w-0 text-left">
+            ${activeChat.isGroup
+              ? '<div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="users" class="w-5 h-5"></i></div>'
+              : `<img src="${escapeHtml(activeChat.avatar)}" alt="" class="w-10 h-10 rounded-full object-cover shrink-0" />`}
+            <div class="min-w-0 ml-1.5">
+              <h4 class="text-sm font-bold truncate">${escapeHtml(activeChat.name)}</h4>
+              <p class="text-[11px] text-white/80 truncate">${activeChat.isGroup
+                ? escapeHtml(activeChat.participants.join(', '))
+                : (activeChat.online ? 'en línea' : escapeHtml(activeChat.portal))}</p>
             </div>
           </button>
-        `;
-      }).join('');
-
-      const activeChat = state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
-      chatHeader.innerHTML = `
-        <div class="flex items-center gap-2.5">
-          <img src="${activeChat.avatar}" class="w-9 h-9 rounded-full object-cover" />
-          <div>
-            <h4 class="text-sm font-bold text-slate-900">${escapeHtml(activeChat.name)}</h4>
-            <p class="text-[11px] text-brand-600 font-medium">${escapeHtml(activeChat.portal)}</p>
+        </div>
+        <div class="relative flex items-center shrink-0">
+          <button type="button" onclick="startCall(true)" aria-label="Videollamada" class="w-9 h-10 flex items-center justify-center rounded-full hover:bg-white/10"><i data-lucide="video" class="w-5 h-5"></i></button>
+          <button type="button" onclick="startCall(false)" aria-label="Llamada" class="w-9 h-10 flex items-center justify-center rounded-full hover:bg-white/10"><i data-lucide="phone" class="w-5 h-5"></i></button>
+          <button type="button" onclick="toggleChatMenu('chat-menu', event)" aria-label="Más opciones" aria-haspopup="menu" class="w-9 h-10 flex items-center justify-center rounded-full hover:bg-white/10"><i data-lucide="more-vertical" class="w-5 h-5"></i></button>
+          <div id="chat-menu" role="menu" class="chat-menu hidden absolute right-0 top-full mt-1 z-20 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1 text-sm text-slate-800">
+            <button type="button" role="menuitem" onclick="openChatInfo()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">${activeChat.isGroup ? 'Info. del grupo' : 'Ver contacto'}</button>
+            <button type="button" role="menuitem" onclick="toggleChatSearch(true)" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Buscar</button>
+            <button type="button" role="menuitem" onclick="toggleChatMute()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">${activeChat.muted ? 'Activar notificaciones' : 'Silenciar notificaciones'}</button>
+            <button type="button" role="menuitem" onclick="clearActiveChat()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Vaciar chat</button>
+            <button type="button" role="menuitem" onclick="deleteActiveChat()" class="w-full text-left px-4 py-2.5 text-rose-600 hover:bg-slate-50">${activeChat.isGroup ? 'Salir del grupo' : 'Eliminar chat'}</button>
           </div>
         </div>
-        <span class="text-[11px] text-slate-400">Conversación simulada</span>
       `;
 
-      chatMessages.innerHTML = activeChat.messages.map(m => `
-        <div class="flex flex-col ${m.from === 'me' ? 'items-end' : 'items-start'}">
-          <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-xs sm:text-sm ${m.from === 'me' ? 'bg-brand-600 text-white rounded-br-xs' : 'bg-white border border-slate-200/80 text-slate-800 rounded-bl-xs'}">
-            ${escapeHtml(m.text)}
+      const messageQuery = state.chatMsgFilter.trim().toLowerCase();
+      const orderedMessages = activeChat.messages
+        .map((message, index) => ({ ...message, originalIndex: index }))
+        .filter(message => !messageQuery || `${message.text || ''} ${message.name || ''}`.toLowerCase().includes(messageQuery))
+        .sort((a, b) => {
+          if (Number.isFinite(a.timestamp) && Number.isFinite(b.timestamp)) {
+            return a.timestamp - b.timestamp || a.originalIndex - b.originalIndex;
+          }
+          return a.originalIndex - b.originalIndex;
+        });
+      if (messageQuery && !orderedMessages.length) {
+        chatMessages.innerHTML = '<p class="p-8 text-center text-sm text-slate-500">No hay mensajes que coincidan.</p>';
+        updateComposerButtons();
+        return;
+      }
+      const participantColors = [
+        { name: 'text-violet-700', bubble: 'bg-violet-50 border-violet-100' },
+        { name: 'text-amber-700', bubble: 'bg-amber-50 border-amber-100' },
+        { name: 'text-sky-700', bubble: 'bg-sky-50 border-sky-100' },
+        { name: 'text-rose-700', bubble: 'bg-rose-50 border-rose-100' },
+        { name: 'text-emerald-700', bubble: 'bg-emerald-50 border-emerald-100' }
+      ];
+      let previousDay = '';
+      chatMessages.innerHTML = orderedMessages.map(m => {
+        if (m.type === 'system') {
+          return `<div class="flex justify-center py-1"><span class="px-3 py-1 rounded-full bg-white/90 text-[11px] text-slate-500 shadow-sm text-center">${escapeHtml(m.text)}</span></div>`;
+        }
+        const isMine = m.from === 'me';
+        const senderName = isMine ? state.currentUser.name : (m.sender || activeChat.name);
+        const participantIndex = activeChat.participants?.indexOf(senderName) ?? -1;
+        const colorIndex = participantIndex >= 0
+          ? participantIndex % participantColors.length
+          : Array.from(senderName).reduce((total, char) => total + char.charCodeAt(0), 0) % participantColors.length;
+        const participantColor = participantColors[colorIndex];
+        const sentDate = Number.isFinite(m.timestamp) ? new Date(m.timestamp) : null;
+        const dayKey = sentDate ? sentDate.toDateString() : '';
+        let dayDivider = '';
+        if (sentDate && dayKey !== previousDay) {
+          const label = dayKey === new Date().toDateString()
+            ? 'Hoy'
+            : sentDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+          dayDivider = `<div class="flex justify-center py-1"><span class="px-3 py-1 rounded-full bg-white/90 text-[10px] font-medium text-slate-500 shadow-sm">${escapeHtml(label)}</span></div>`;
+          previousDay = dayKey;
+        }
+        const time = sentDate
+          ? sentDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+          : (m.time || '');
+        const bubbleColor = isMine
+          ? 'bg-brand-600 border-brand-600 text-white'
+          : `${activeChat.isGroup ? participantColor.bubble : 'bg-white border-slate-200'} text-slate-800`;
+        const timeColor = isMine ? 'text-white' : 'text-slate-400';
+        const body = m.type === 'voice'
+          ? `<div class="mt-1 flex items-center gap-2"><i data-lucide="mic" class="w-4 h-4 shrink-0"></i><audio controls preload="metadata" src="${escapeHtml(m.audioUrl)}" aria-label="Nota de voz de ${escapeHtml(senderName)}" class="h-9 w-full min-w-0"></audio></div><p class="mt-0.5 text-[11px] opacity-80">Nota de voz · ${escapeHtml(formatVoiceDuration(m.duration))}</p>`
+          : m.type === 'image'
+            ? `<img src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || 'Imagen')}" class="mt-1 rounded-xl max-h-64 w-full object-cover" />`
+            : m.type === 'file'
+              ? `<div class="mt-1 flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2"><i data-lucide="file-text" class="w-5 h-5 shrink-0"></i><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(m.name)}</p><p class="text-[11px] opacity-80">${escapeHtml(m.size || '')}</p></div></div>`
+              : `<p class="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed">${escapeHtml(m.text)}</p>`;
+        return `
+          ${dayDivider}
+          <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+            <article class="max-w-[88%] sm:max-w-[75%] min-w-[35%] ${m.type === 'voice' ? 'w-[88%] sm:w-80' : ''} rounded-2xl border px-3.5 py-2 shadow-sm ${bubbleColor} ${isMine ? 'rounded-br-md' : 'rounded-bl-md'}">
+              <p class="text-[11px] font-bold ${isMine ? 'text-white' : activeChat.isGroup ? participantColor.name : 'text-brand-700'}">${escapeHtml(senderName)}</p>
+              ${body}
+              <time ${sentDate ? `datetime="${sentDate.toISOString()}"` : ''} class="mt-1 block text-right text-[10px] ${timeColor}">${escapeHtml(time)}${isMine ? ' ✓✓' : ''}</time>
+            </article>
           </div>
-          <span class="text-[10px] text-slate-400 mt-1 px-1">${m.time}</span>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+      const chatInput = document.getElementById('chat-input');
+      chatInput.placeholder = activeChat.isGroup ? 'Escribe un mensaje al grupo...' : 'Escribe un mensaje...';
+      chatInput.setAttribute('aria-label', activeChat.isGroup ? 'Escribe un mensaje al grupo vecinal' : 'Escribe un mensaje');
       chatMessages.scrollTop = chatMessages.scrollHeight;
+      updateComposerButtons();
     }
+
+    function updateComposerButtons() {
+      const recording = !!voiceNote.recorder;
+      const hasText = document.getElementById('chat-input').value.trim().length > 0;
+      document.getElementById('chat-send-btn').classList.toggle('hidden', recording || !hasText);
+      document.getElementById('voice-btn').classList.toggle('hidden', !recording && hasText);
+      document.getElementById('chat-camera-btn').classList.toggle('hidden', hasText);
+    }
+
+    const CHAT_EMOJIS = ['😀','😂','😊','😍','😘','😎','🤔','😢','😡','👍','👎','🙏','👏','🎉','❤️','🔥','💪','🙌','👋','🤝','🏠','🔑','🚗','🐶','🌞','☕','🍕','🎸'];
+
+    function toggleEmojiPanel(event) {
+      const panel = document.getElementById('emoji-panel');
+      if (!panel.children.length) {
+        panel.innerHTML = CHAT_EMOJIS.map(e => `<button type="button" class="w-9 h-9 text-xl rounded-lg hover:bg-slate-100" onclick="addChatEmoji('${e}', event)">${e}</button>`).join('');
+      }
+      toggleChatMenu('emoji-panel', event);
+    }
+
+    function addChatEmoji(emoji, event) {
+      event.stopPropagation();
+      const input = document.getElementById('chat-input');
+      input.value += emoji;
+      input.focus();
+      updateComposerButtons();
+    }
+
+    function activeChatObj() {
+      return state.chats.find(c => c.id === state.activeChatId);
+    }
+
+    function sendOwnMessage(chat, extra) {
+      chat.messages.push({ from: 'me', sender: state.currentUser.name, timestamp: Date.now(), ...extra });
+      renderChats();
+      lucide.createIcons();
+      simulateNeighborReply(chat, state.currentUser.id);
+    }
+
+    function pickChatFile(kind) {
+      closeChatMenus();
+      if (!requireDemoLogin()) return;
+      const input = document.getElementById('chat-file-input');
+      input.accept = kind === 'gallery' ? 'image/*,video/*' : '*/*';
+      input.dataset.kind = kind;
+      input.click();
+    }
+
+    function handleChatFile(input, kind) {
+      const file = input.files[0];
+      const chat = activeChatObj();
+      input.value = '';
+      if (!file || !chat || !requireDemoLogin()) return;
+      if (file.type.startsWith('image/')) {
+        sendOwnMessage(chat, { type: 'image', url: URL.createObjectURL(file), name: file.name });
+      } else {
+        const size = file.size > 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+        sendOwnMessage(chat, { type: 'file', name: file.name, size });
+      }
+    }
+
+    function shareChatLocation() {
+      closeChatMenus();
+      const chat = activeChatObj();
+      if (chat && requireDemoLogin()) sendOwnMessage(chat, { text: '📍 Ubicación compartida: Portal de la comunidad' });
+    }
+
+    function shareChatContact() {
+      closeChatMenus();
+      const chat = activeChatObj();
+      if (chat && requireDemoLogin()) {
+        const n = state.neighbors[0];
+        sendOwnMessage(chat, { text: `👤 Contacto: ${n.name} · ${n.portal}` });
+      }
+    }
+
+    function toggleChatSearch(open) {
+      closeChatMenus();
+      state.chatSearchOpen = open;
+      const bar = document.getElementById('chat-msg-search-bar');
+      bar.classList.toggle('hidden', !open);
+      bar.classList.toggle('flex', open);
+      const input = document.getElementById('chat-msg-search');
+      if (open) input.focus();
+      else { input.value = ''; state.chatMsgFilter = ''; renderChats(); lucide.createIcons(); }
+    }
+
+    function filterChatMessages(value) {
+      state.chatMsgFilter = value;
+      renderChats();
+      lucide.createIcons();
+    }
+
+    function toggleChatMute() {
+      const chat = activeChatObj();
+      closeChatMenus();
+      chat.muted = !chat.muted;
+      renderChats();
+      lucide.createIcons();
+      showToast(chat.muted ? 'Chat silenciado' : 'Notificaciones activadas');
+    }
+
+    function clearActiveChat() {
+      const chat = activeChatObj();
+      closeChatMenus();
+      if (!confirm('¿Vaciar este chat?')) return;
+      chat.messages = [];
+      renderChats();
+      lucide.createIcons();
+    }
+
+    function deleteActiveChat() {
+      const chat = activeChatObj();
+      closeChatMenus();
+      if (!confirm(chat.isGroup ? `¿Salir del grupo “${chat.name}”?` : '¿Eliminar este chat?')) return;
+      state.chats = state.chats.filter(c => c !== chat);
+      showChatList();
+    }
+
+    function openChatInfo() {
+      const chat = activeChatObj();
+      closeChatMenus();
+      document.getElementById('chat-info-body').innerHTML = chat.isGroup
+        ? `<p class="font-bold text-slate-900">${escapeHtml(chat.name)}</p><p class="text-xs text-slate-500 mb-3">Grupo · ${chat.participants.length} participantes</p><ul class="space-y-1 text-sm text-slate-700">${chat.participants.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`
+        : `<div class="flex items-center gap-3"><img src="${escapeHtml(chat.avatar)}" alt="" class="w-14 h-14 rounded-full object-cover" /><div><p class="font-bold text-slate-900">${escapeHtml(chat.name)}</p><p class="text-xs text-slate-500">${escapeHtml(chat.portal || '')}</p></div></div>`;
+      document.getElementById('chat-info-dialog').showModal();
+    }
+
+    const call = { timer: null, seconds: 0, connected: false, video: false, chat: null, muted: false };
+
+    function startCall(video) {
+      if (!requireDemoLogin()) return;
+      const chat = activeChatObj();
+      closeChatMenus();
+      Object.assign(call, { seconds: 0, connected: false, video, chat, muted: false });
+      document.getElementById('call-avatar').src = chat.avatar || '';
+      document.getElementById('call-avatar').classList.toggle('hidden', !chat.avatar);
+      document.getElementById('call-name').textContent = chat.name;
+      document.getElementById('call-status').textContent = video ? 'Videollamada…' : 'Llamando…';
+      document.getElementById('call-mute-btn').setAttribute('aria-pressed', 'false');
+      document.getElementById('call-dialog').showModal();
+      clearInterval(call.timer);
+      call.timer = setTimeout(() => {
+        call.connected = true;
+        call.timer = setInterval(() => {
+          call.seconds++;
+          document.getElementById('call-status').textContent = formatVoiceDuration(call.seconds);
+        }, 1000);
+        document.getElementById('call-status').textContent = '0:00';
+      }, 2000);
+    }
+
+    function toggleCallMute() {
+      call.muted = !call.muted;
+      document.getElementById('call-mute-btn').setAttribute('aria-pressed', String(call.muted));
+      showToast(call.muted ? 'Micrófono silenciado' : 'Micrófono activado');
+    }
+
+    function endCall() {
+      const dialog = document.getElementById('call-dialog');
+      if (dialog.open) dialog.close();
+    }
+
+    document.getElementById('call-dialog').addEventListener('close', () => {
+      clearTimeout(call.timer);
+      clearInterval(call.timer);
+      const chat = call.chat;
+      if (!chat) return;
+      call.chat = null;
+      const kind = call.video ? 'Videollamada' : 'Llamada de voz';
+      chat.messages.push({
+        type: 'system',
+        text: call.connected ? `📞 ${kind} · ${formatVoiceDuration(call.seconds)}` : `📞 ${kind} cancelada`,
+        timestamp: Date.now()
+      });
+      if (state.activeChatId === chat.id) { renderChats(); lucide.createIcons(); }
+    });
 
     // ==================== INTERACCIONES Y EVENTOS ====================
 
@@ -1522,7 +2088,7 @@
       showToast('Perfil actualizado en esta sesión');
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabName, keepChat = false) {
       state.activeTab = tabName;
       ['inicio', 'social', 'comunidad', 'mensajes', 'anuncios', 'notificaciones', 'ajustes'].forEach(t => {
         const el = document.getElementById(`view-${t}`);
@@ -1548,6 +2114,12 @@
         else btn.removeAttribute('aria-current');
       });
 
+      if (tabName !== 'mensajes') cancelVoiceNote();
+      if (tabName === 'mensajes') {
+        if (!keepChat) state.activeChatId = null;
+        renderChats();
+        lucide.createIcons();
+      }
       if (tabName === 'comunidad') renderCommunity();
       if (tabName === 'ajustes') renderProfile();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1881,9 +2453,113 @@
 
     // Chats
     function selectChat(chatId) {
+      cancelVoiceNote();
+      closeChatMenus();
+      if (state.chatSearchOpen) toggleChatSearch(false);
       state.activeChatId = chatId;
       renderChats();
       lucide.createIcons();
+      window.scrollTo({ top: 0 });
+    }
+
+    function formatVoiceDuration(seconds) {
+      const total = Math.max(0, Math.round(seconds || 0));
+      return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+    }
+
+    function openNewGroupDialog() {
+      if (!requireDemoLogin()) return;
+      const members = document.getElementById('new-group-members');
+      members.replaceChildren();
+      state.neighbors.forEach(neighbor => {
+        const label = document.createElement('label');
+        label.className = 'flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 text-sm text-slate-800 cursor-pointer';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = neighbor.name;
+        checkbox.className = 'w-4 h-4 accent-teal-600';
+        const avatar = document.createElement('img');
+        avatar.src = neighbor.avatar;
+        avatar.alt = '';
+        avatar.className = 'w-8 h-8 rounded-full object-cover';
+        const text = document.createElement('span');
+        text.className = 'min-w-0 truncate';
+        text.textContent = `${neighbor.name} · ${neighbor.portal}`;
+        label.append(checkbox, avatar, text);
+        members.append(label);
+      });
+      document.getElementById('new-group-name').value = '';
+      document.getElementById('new-group-error').classList.add('hidden');
+      document.getElementById('new-group-dialog').showModal();
+      document.getElementById('new-group-name').focus();
+    }
+
+    function createChatGroup(event) {
+      event.preventDefault();
+      const name = document.getElementById('new-group-name').value.trim();
+      const selected = Array.from(document.querySelectorAll('#new-group-members input:checked')).map(input => input.value);
+      const error = document.getElementById('new-group-error');
+      if (!name || !selected.length) {
+        error.textContent = !name ? 'Escribe un nombre para el grupo.' : 'Elige al menos un vecino para el grupo.';
+        error.classList.remove('hidden');
+        return;
+      }
+      if (state.chats.some(chat => chat.name.toLowerCase() === name.toLowerCase())) {
+        error.textContent = 'Ya existe un chat con ese nombre.';
+        error.classList.remove('hidden');
+        return;
+      }
+      cancelVoiceNote();
+      const chat = {
+        id: 'group-' + Date.now(),
+        name,
+        portal: 'Grupo vecinal',
+        isGroup: true,
+        participants: [...selected, state.currentUser.name],
+        messages: [
+          { type: 'system', text: `${state.currentUser.name} creó el grupo “${name}”`, timestamp: Date.now() }
+        ]
+      };
+      state.chats.unshift(chat);
+      state.activeChatId = chat.id;
+      document.getElementById('new-group-dialog').close();
+      renderChats();
+      lucide.createIcons();
+      document.getElementById('chat-input').focus();
+      showToast(`Grupo “${name}” creado`);
+    }
+
+    function openContactDialog() {
+      if (!requireDemoLogin()) return;
+      const search = document.getElementById('contact-search');
+      search.value = '';
+      renderContactList('');
+      document.getElementById('contact-dialog').showModal();
+      search.focus();
+    }
+
+    function renderContactList(query) {
+      const q = query.trim().toLowerCase();
+      const list = document.getElementById('contact-list');
+      const matches = state.neighbors.filter(n => `${n.name} ${n.portal}`.toLowerCase().includes(q));
+      list.replaceChildren(...(matches.length ? matches.map(n => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 text-left';
+        const img = document.createElement('img');
+        img.src = n.avatar;
+        img.alt = '';
+        img.className = 'w-10 h-10 rounded-full object-cover';
+        const text = document.createElement('span');
+        text.className = 'min-w-0 text-sm text-slate-800';
+        text.textContent = `${n.name} · ${n.portal}`;
+        btn.append(img, text);
+        btn.onclick = () => {
+          document.getElementById('contact-dialog').close();
+          openChatWith(n.name, n.avatar, n.portal);
+        };
+        return btn;
+      }) : [Object.assign(document.createElement('p'), { className: 'p-4 text-center text-sm text-slate-500', textContent: 'No se encontraron contactos.' })]));
     }
 
     function openChatWith(name, avatar, portal, prefillMessage = '') {
@@ -1896,19 +2572,39 @@
           avatar,
           online: true,
           messages: [
-            { from: 'them', text: `¡Hola! Soy ${name}. ¿En qué puedo ayudarte?`, time: 'Ahora' }
+            { from: 'them', sender: name, text: `¡Hola! Soy ${name}. ¿En qué puedo ayudarte?`, timestamp: Date.now() }
           ]
         };
         state.chats.unshift(chat);
       }
       state.activeChatId = chat.id;
-      switchTab('mensajes');
-      renderChats();
+      switchTab('mensajes', true);
       lucide.createIcons();
       if (prefillMessage) {
         document.getElementById('chat-input').value = prefillMessage;
         document.getElementById('chat-input').focus();
       }
+    }
+
+    function simulateNeighborReply(chat, senderId) {
+      setTimeout(() => {
+        chat.messages.push({
+          from: 'them',
+          sender: chat.isGroup
+            ? chat.participants.find(participant => participant !== state.currentUser.name) || 'Carmen G.'
+            : chat.name,
+          text: '¡Recibido vecino! Te contesto en un momento con todos los detalles.',
+          timestamp: Date.now()
+        });
+        if (state.activeTab !== 'mensajes' || state.activeChatId !== chat.id) chat.unread = (chat.unread || 0) + 1;
+        if (!chat.muted && state.currentUser.isLoggedIn && state.currentUser.id === senderId) {
+          addNotification(`Respuesta simulada de ${chat.name}.`);
+        }
+        if (state.activeTab === 'mensajes') {
+          renderChats();
+          lucide.createIcons();
+        }
+      }, 900);
     }
 
     function sendChatMessage(e) {
@@ -1920,28 +2616,98 @@
 
       const chat = state.chats.find(c => c.id === state.activeChatId);
       if (chat) {
-        const senderId = state.currentUser.id;
-        chat.messages.push({ from: 'me', text, time: 'Ahora' });
+        chat.messages.push({ from: 'me', sender: state.currentUser.name, text, timestamp: Date.now() });
         input.value = '';
         renderChats();
         lucide.createIcons();
-
-        // Respuesta simulada del vecino
-        setTimeout(() => {
-          chat.messages.push({
-            from: 'them',
-            text: '¡Recibido vecino! Te contesto en un momento con todos los detalles.',
-            time: 'Ahora'
-          });
-          if (state.currentUser.isLoggedIn && state.currentUser.id === senderId) {
-            addNotification(`Respuesta simulada de ${chat.name}.`);
-          }
-          if (state.activeTab === 'mensajes') {
-            renderChats();
-            lucide.createIcons();
-          }
-        }, 900);
+        simulateNeighborReply(chat, state.currentUser.id);
       }
+    }
+
+    // Notas de voz
+    const voiceNote = { recorder: null, stream: null, chunks: [], startedAt: 0, timer: null, discard: false, chat: null };
+
+    function setRecordingUI(isRecording) {
+      document.getElementById('chat-input-wrap').classList.toggle('hidden', isRecording);
+      const recorder = document.getElementById('voice-recorder');
+      recorder.classList.toggle('hidden', !isRecording);
+      recorder.classList.toggle('flex', isRecording);
+      const button = document.getElementById('voice-btn');
+      button.setAttribute('aria-pressed', String(isRecording));
+      button.setAttribute('aria-label', isRecording ? 'Enviar nota de voz' : 'Grabar nota de voz');
+      button.className = 'w-11 h-11 shrink-0 flex items-center justify-center rounded-full transition-colors ' +
+        (isRecording ? 'bg-brand-600 hover:bg-brand-700 text-white' : 'bg-brand-100 hover:bg-brand-50 text-brand-700');
+      button.innerHTML = `<i data-lucide="${isRecording ? 'send' : 'mic'}" class="w-5 h-5"></i>`;
+      document.getElementById('voice-timer').textContent = '0:00';
+      updateComposerButtons();
+      lucide.createIcons();
+    }
+
+    function releaseVoiceResources() {
+      clearInterval(voiceNote.timer);
+      voiceNote.stream?.getTracks().forEach(track => track.stop());
+      voiceNote.recorder = null;
+      voiceNote.stream = null;
+      voiceNote.chat = null;
+    }
+
+    async function toggleVoiceRecording() {
+      if (voiceNote.recorder) {
+        voiceNote.discard = false;
+        voiceNote.recorder.stop();
+        return;
+      }
+      if (!requireDemoLogin()) return;
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showToast('Tu navegador no permite grabar notas de voz');
+        return;
+      }
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (error) {
+        showToast('Permite el acceso al micrófono para grabar una nota de voz');
+        return;
+      }
+      const recorder = new MediaRecorder(stream);
+      Object.assign(voiceNote, { recorder, stream, chunks: [], startedAt: Date.now(), discard: false, chat: state.chats.find(c => c.id === state.activeChatId) });
+      recorder.addEventListener('dataavailable', event => { if (event.data.size) voiceNote.chunks.push(event.data); });
+      recorder.addEventListener('stop', () => {
+        const { chat, chunks, discard, startedAt } = voiceNote;
+        const duration = (Date.now() - startedAt) / 1000;
+        const mimeType = recorder.mimeType || 'audio/webm';
+        releaseVoiceResources();
+        setRecordingUI(false);
+        if (discard || !chat) return;
+        if (duration < 1 || !chunks.length) {
+          showToast('La nota de voz es demasiado corta');
+          return;
+        }
+        chat.messages.push({
+          from: 'me',
+          sender: state.currentUser.name,
+          type: 'voice',
+          audioUrl: URL.createObjectURL(new Blob(chunks, { type: mimeType })),
+          duration,
+          timestamp: Date.now()
+        });
+        if (state.activeChatId === chat.id) {
+          renderChats();
+          lucide.createIcons();
+        }
+        simulateNeighborReply(chat, state.currentUser.id);
+      });
+      recorder.start();
+      voiceNote.timer = setInterval(() => {
+        document.getElementById('voice-timer').textContent = formatVoiceDuration((Date.now() - voiceNote.startedAt) / 1000);
+      }, 250);
+      setRecordingUI(true);
+    }
+
+    function cancelVoiceNote() {
+      if (!voiceNote.recorder) return;
+      voiceNote.discard = true;
+      if (voiceNote.recorder.state !== 'inactive') voiceNote.recorder.stop();
     }
 
     // Autenticación / Modales
@@ -2037,6 +2803,10 @@
       const duplicate = track.firstElementChild.cloneNode(true);
       duplicate.setAttribute('aria-hidden', 'true');
       track.append(duplicate);
+      const viewport = adsViewport();
+      viewport.addEventListener('pointerenter', e => { adsScroll.hover = e.pointerType === 'mouse'; });
+      viewport.addEventListener('pointerleave', () => { adsScroll.hover = false; });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(tickDemoAds);
       renderAll();
     });
   </script>
