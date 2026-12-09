@@ -1,4 +1,4 @@
-﻿const CACHE = 'rellano-v4';
+﻿const CACHE = 'rellano-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const APP_SHELL = [
   './img/icon-192.png',
   './img/icon-512.png',
   './img/icon-maskable-512.png',
+  './img/logo.svg',
+  './img/logo-maskable.svg',
   './img/organizador-fregadero.avif'
 ];
 
