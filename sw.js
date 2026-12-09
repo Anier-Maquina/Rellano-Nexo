@@ -1,4 +1,4 @@
-﻿const CACHE = 'rellano-v3';
+﻿const CACHE = 'rellano-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -33,7 +33,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  // Los datos y la autenticaciÃ³n de Supabase y Stripe nunca se guardan en cachÃ©.
+  // Los datos y la autenticación de Supabase y Stripe nunca se guardan en caché.
   if (/supabase\.(co|in)$/.test(url.hostname) || url.hostname.endsWith('stripe.com')) return;
 
   if (request.mode === 'navigate') {

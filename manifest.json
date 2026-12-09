@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "El Rellano | Red Social Vecinal y Servicios Locales",
+  "name": "El Rellano",
   "short_name": "El Rellano",
-  "description": "Red social vecinal para comunicarte con tu comunidad, compartir el trastero, consultar el tablón y descubrir servicios locales.",
+  "description": "Red social vecinal: chatea con tus vecinos, consulta el tablón y los documentos de la comunidad, comparte o vende objetos en el trastero y descubre servicios locales.",
   "lang": "es",
   "dir": "ltr",
   "start_url": "./index.html",
