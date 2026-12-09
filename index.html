@@ -86,7 +86,7 @@
     .demo-ads-viewport::-webkit-scrollbar { display: none; }
     .demo-ads-track { display: flex; width: max-content; }
     .demo-ads-group { display: flex; align-items: center; gap: 12px; min-width: 100vw; padding-right: 12px; box-sizing: border-box; }
-    #nexo-services-dialog, #nexo-contact-dialog, #new-group-dialog, #contact-dialog, #ad-dialog {
+    #nexo-services-dialog, #nexo-contact-dialog, #new-group-dialog, #contact-dialog, #ad-dialog, #ad-publish-dialog, #shopping-dialog {
       width: min(42rem, calc(100% - 2rem));
       max-height: calc(100dvh - 2rem);
       margin: auto;
@@ -97,7 +97,20 @@
     }
     #new-group-dialog, #contact-dialog { max-width: 28rem; }
     #ad-dialog { max-width: 32rem; }
-    #nexo-services-dialog::backdrop, #nexo-contact-dialog::backdrop, #new-group-dialog::backdrop, #contact-dialog::backdrop, #ad-dialog::backdrop {
+    #storage-dialog {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow: auto;
+      background: #f1f5f9;
+    }
+    #nexo-services-dialog::backdrop, #nexo-contact-dialog::backdrop, #new-group-dialog::backdrop, #contact-dialog::backdrop, #ad-dialog::backdrop, #ad-publish-dialog::backdrop, #shopping-dialog::backdrop, #storage-dialog::backdrop {
       background: rgba(15, 23, 42, .55);
     }
     @media (min-width: 768px) {
@@ -106,12 +119,13 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .demo-ads-viewport { overflow-x: auto; }
-      .demo-ads-group[aria-hidden="true"], #demo-ads-pause { display: none; }
+      .demo-ads-group[aria-hidden="true"] { display: none; }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <div id="app-shell" hidden class="hidden">
   <!-- ==================== CABECERA SUPERIOR (HEADER) ==================== -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
     <div class="max-w-7xl mx-auto px-2 sm:px-6 h-16 flex items-center justify-between gap-1 sm:gap-3">
@@ -134,6 +148,12 @@
         <button type="button" onclick="switchTab('notificaciones')" aria-label="Notificaciones" title="Notificaciones" class="relative p-1.5 sm:p-2 text-slate-600 hover:text-brand-700 hover:bg-brand-50 rounded-xl">
           <i data-lucide="bell" class="w-5 h-5"></i>
           <span id="notification-badge" class="hidden absolute top-1 right-1 w-2 h-2 bg-coral-500 rounded-full"></span>
+        </button>
+        <button type="button" onclick="document.getElementById('shopping-dialog').showModal()" aria-label="Abrir compras" title="Compras" aria-haspopup="dialog" class="p-1.5 sm:p-2 text-slate-600 hover:text-brand-700 hover:bg-brand-50 rounded-xl">
+          <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+        </button>
+        <button id="storage-open" type="button" onclick="openStorage()" aria-label="Abrir Trastero Comunitario" title="Trastero Comunitario" aria-haspopup="dialog" class="p-1.5 sm:p-2 text-slate-600 hover:text-brand-700 hover:bg-brand-50 rounded-xl">
+          <i data-lucide="package" class="w-5 h-5"></i>
         </button>
       </div>
 
@@ -159,13 +179,79 @@
       </div>
 
       <div class="flex items-center gap-0.5 sm:gap-2">
-        <button onclick="openAuthModal('login')" id="mobile-auth-btn" class="md:hidden px-1 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 rounded-xl transition-colors whitespace-nowrap">
-          Iniciar sesión
-        </button>
         <a href="https://nexo.serviciosgrupoada.es" class="px-1 sm:px-2 py-2 text-sm font-semibold text-slate-600 hover:text-brand-700 hover:bg-slate-100 rounded-xl transition-colors">Nexo</a>
       </div>
     </div>
   </header>
+
+  <dialog id="shopping-dialog" aria-labelledby="shopping-title">
+    <div class="bg-white p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="shopping-title" class="text-lg font-bold text-slate-900">Compras en Amazon</h2>
+        <button type="button" onclick="document.getElementById('shopping-dialog').close()" aria-label="Cerrar" class="p-2 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="mt-2 text-sm text-slate-600">Ejemplos de búsquedas en Amazon. Los artículos y precios se consultan en Amazon.</p>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        <a href="https://www.amazon.es/s?k=kit+herramientas+hogar" target="_blank" rel="noopener noreferrer" class="p-4 rounded-xl border border-slate-200 hover:bg-slate-50"><span class="font-semibold">Herramientas para el hogar</span><span class="block mt-1 text-sm text-brand-700">Buscar en Amazon ↗</span></a>
+        <a href="https://www.amazon.es/s?k=articulos+de+jardineria" target="_blank" rel="noopener noreferrer" class="p-4 rounded-xl border border-slate-200 hover:bg-slate-50"><span class="font-semibold">Artículos de jardinería</span><span class="block mt-1 text-sm text-brand-700">Buscar en Amazon ↗</span></a>
+        <a href="https://www.amazon.es/s?k=organizadores+para+el+hogar" target="_blank" rel="noopener noreferrer" class="p-4 rounded-xl border border-slate-200 hover:bg-slate-50"><span class="font-semibold">Organización del hogar</span><span class="block mt-1 text-sm text-brand-700">Buscar en Amazon ↗</span></a>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="storage-dialog" aria-labelledby="storage-title">
+    <div class="min-h-full">
+      <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" onclick="document.getElementById('storage-dialog').close()" aria-label="Volver" class="p-2 -ml-2 rounded-xl hover:bg-slate-100"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+            <h2 id="storage-title" class="text-lg sm:text-xl font-bold text-slate-900">Trastero Comunitario</h2>
+          </div>
+          <button id="storage-publish" type="button" onclick="openStorageForm()" class="px-4 py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm">Publicar</button>
+        </div>
+      </header>
+      <div class="max-w-5xl mx-auto px-4 py-5">
+        <p class="text-sm text-slate-600">Las publicaciones son visibles para todos los usuarios de la plataforma.</p>
+        <div role="tablist" aria-label="Secciones del trastero" class="mt-4 flex gap-2 border-b border-slate-200">
+          <button id="storage-tab-sale" type="button" role="tab" aria-selected="true" aria-controls="storage-list" onclick="setStorageTab('sale')" class="px-4 py-3 font-semibold text-sm border-b-2 border-brand-600 text-brand-700">Ventas</button>
+          <button id="storage-tab-loan" type="button" role="tab" aria-selected="false" aria-controls="storage-list" onclick="setStorageTab('loan')" class="px-4 py-3 font-semibold text-sm border-b-2 border-transparent text-slate-500">Préstamos</button>
+        </div>
+        <p id="storage-status" role="status" aria-live="polite" class="mt-4 text-sm text-slate-600"></p>
+        <button id="storage-retry" type="button" onclick="refreshSharedStorage()" class="hidden mt-2 text-sm font-semibold text-brand-700">Volver a intentar</button>
+        <form id="storage-form" onsubmit="publishStorageItem(event)" class="hidden mt-4 p-4 sm:p-6 bg-white rounded-2xl border border-slate-200 space-y-4">
+          <h3 id="storage-form-title" class="font-bold text-lg">Publicar venta</h3>
+          <label class="block text-sm font-semibold">Título
+            <input id="storage-item-title" required maxlength="80" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
+          </label>
+          <label class="block text-sm font-semibold">Descripción
+            <textarea id="storage-item-description" maxlength="1000" rows="3" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal"></textarea>
+          </label>
+          <label id="storage-price-field" class="block text-sm font-semibold">Precio en euros
+            <input id="storage-item-price" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
+          </label>
+          <label class="block text-sm font-semibold">Imagen
+            <input id="storage-item-image" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full mt-1 text-sm font-normal" />
+          </label>
+          <p class="text-xs text-slate-500">JPEG, PNG o WebP; máximo 5 MB.</p>
+          <p id="storage-form-error" role="alert" class="text-sm text-coral-500"></p>
+          <div class="flex gap-2">
+            <button id="storage-submit" type="submit" class="px-4 py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm">Publicar</button>
+            <button id="storage-cancel" type="button" onclick="closeStorageForm()" class="px-4 py-2.5 rounded-xl bg-slate-100 font-semibold text-sm">Cancelar</button>
+          </div>
+        </form>
+        <div id="storage-list" role="tabpanel" aria-labelledby="storage-tab-sale" class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <section id="storage-demo-loans" class="hidden mt-8">
+          <h3 class="font-bold text-slate-800">Herramientas de ejemplo</h3>
+          <p class="mt-1 text-sm text-slate-500">Estos ejemplos son locales y no se comparten.</p>
+          <ul class="mt-3 space-y-2">
+            <li class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white"><span>Taladro</span><button type="button" onclick="toggleDemoLoan(this)" aria-pressed="false" class="px-3 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold">Marcar prestado</button></li>
+            <li class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white"><span>Escalera</span><button type="button" onclick="toggleDemoLoan(this)" aria-pressed="false" class="px-3 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold">Marcar prestado</button></li>
+            <li class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white"><span>Juego de herramientas</span><button type="button" onclick="toggleDemoLoan(this)" aria-pressed="false" class="px-3 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold">Marcar prestado</button></li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="nexo-services-dialog" aria-labelledby="nexo-services-title" aria-describedby="nexo-services-status" onkeydown="if (event.key === 'Escape') { event.preventDefault(); this.close(); }">
     <div class="bg-white p-5 sm:p-6">
@@ -248,11 +334,34 @@
   <dialog id="ad-dialog" aria-labelledby="ad-dialog-title">
     <div class="bg-white p-6 relative">
       <button type="button" onclick="document.getElementById('ad-dialog').close()" aria-label="Cerrar publicidad" class="absolute top-3 right-3 p-2 text-slate-500 hover:bg-slate-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
-      <p class="text-[11px] font-semibold text-slate-500 uppercase">Publicidad demo</p>
+      <p id="ad-dialog-label" class="text-[11px] font-semibold text-slate-500 uppercase">Publicidad demo</p>
       <h2 id="ad-dialog-title" class="mt-1 pr-8 text-2xl font-extrabold text-slate-900"></h2>
+      <img id="ad-dialog-image" class="hidden mt-3 max-h-60 w-full object-contain rounded-xl" alt="" />
       <p id="ad-dialog-desc" class="mt-2 text-sm text-slate-600"></p>
       <div id="ad-dialog-links" class="mt-5 flex flex-wrap gap-2"></div>
     </div>
+  </dialog>
+  <dialog id="ad-publish-dialog" aria-labelledby="ad-publish-title">
+    <form id="ad-publish-form" onsubmit="submitAd(event)" class="bg-white p-6 space-y-4">
+      <div class="flex items-start justify-between gap-4">
+        <h2 id="ad-publish-title" class="text-xl font-bold text-slate-900">Publica tu negocio aquí</h2>
+        <button type="button" onclick="document.getElementById('ad-publish-dialog').close()" aria-label="Cerrar" class="p-2 text-slate-500">✕</button>
+      </div>
+      <p class="text-sm text-slate-600">Suscripción de 15 € al mes, impuestos incluidos. Pago seguro con Stripe.</p>
+      <p class="text-xs text-slate-500">El anuncio se publicará cuando se confirme el pago. Entorno de pruebas: no se realizan cobros reales.</p>
+      <label class="block text-sm font-semibold">Nombre del negocio
+        <input id="ad-title" required maxlength="80" class="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-xl" />
+      </label>
+      <label class="block text-sm font-semibold">Descripción del anuncio
+        <textarea id="ad-description" required maxlength="1000" rows="4" class="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-xl"></textarea>
+      </label>
+      <label class="block text-sm font-semibold">Imagen del anuncio
+        <input id="ad-image" type="file" accept="image/jpeg,image/png,image/webp" required class="mt-1 block w-full text-sm" />
+      </label>
+      <p class="text-xs text-slate-500">JPEG, PNG o WebP; máximo 5 MB.</p>
+      <p id="ad-form-status" role="status" aria-live="polite" class="text-sm text-rose-700"></p>
+      <button id="ad-submit" type="submit" class="w-full py-3 bg-brand-600 text-white font-semibold rounded-xl">Continuar al pago seguro</button>
+    </form>
   </dialog>
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-2 pb-10">
     <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
@@ -392,6 +501,7 @@
           </div>
 
           <!-- Muro de Publicaciones -->
+          <div id="storage-wall" class="space-y-4"></div>
           <div id="posts-feed" class="space-y-4">
             <!-- Renderizado por JS -->
           </div>
@@ -442,14 +552,39 @@
               </div>
               <button onclick="markNotificationsRead()" class="text-xs font-semibold text-brand-700">Marcar como leídas</button>
             </div>
-            <p class="text-xs text-slate-500 mt-1">Actividad simulada durante esta sesión.</p>
+            <p class="text-xs text-slate-500 mt-1">Avisos compartidos del trastero y actividad simulada de la sesión.</p>
             <div id="notifications-list" class="space-y-2 mt-4" aria-live="polite"></div>
           </div>
         </div>
 
         <div id="view-ajustes" class="hidden space-y-4 animate-fade-in">
           <div class="bg-white rounded-2xl p-5 border border-slate-200/70">
-            <h2 class="text-lg font-bold text-slate-900">Perfil y ajustes</h2>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="switchTab('inicio')" aria-label="Volver al menú principal" class="p-2 -ml-2 rounded-full hover:bg-slate-100"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+              <h2 class="text-xl font-bold text-slate-900">Configuración y privacidad</h2>
+            </div>
+            <label for="settings-search" class="sr-only">Buscar en ajustes</label>
+            <input id="settings-search" type="search" oninput="filterSettings()" placeholder="Buscar en ajustes" class="w-full mt-4 px-4 py-3 bg-slate-100 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+            <p id="settings-no-results" class="hidden mt-4 text-sm text-slate-500" role="status">No se encontraron ajustes.</p>
+          </div>
+          <section data-settings-section data-settings-keywords="idioma language langue lingua sprache" class="bg-white rounded-2xl p-5 border border-slate-200/70">
+            <div class="flex items-center gap-3">
+              <span class="p-2 rounded-full bg-slate-100"><i data-lucide="languages" class="w-5 h-5"></i></span>
+              <div><h3 class="font-bold text-slate-900">Idioma</h3><p class="text-xs text-slate-500">Elige el idioma de la interfaz.</p></div>
+            </div>
+            <label for="settings-language" class="block mt-4 text-sm font-semibold text-slate-700">Idioma de la aplicación</label>
+            <select id="settings-language" onchange="setLanguage(this.value)" class="block w-full mt-2 px-3 py-2.5 border border-slate-200 rounded-xl text-sm">
+              <option value="es" lang="es">Español</option>
+              <option value="en" lang="en">English</option>
+              <option value="fr" lang="fr">Français</option>
+              <option value="it" lang="it">Italiano</option>
+              <option value="de" lang="de">Deutsch</option>
+              <option value="pt" lang="pt">Português</option>
+            </select>
+            <p id="language-status" role="status" class="mt-2 text-xs text-slate-500"></p>
+          </section>
+          <section data-settings-section data-settings-keywords="perfil profile profil profilo notificaciones notifications notifiche benachrichtigungen notificações" class="bg-white rounded-2xl p-5 border border-slate-200/70">
+            <h3 class="text-lg font-bold text-slate-900">Perfil y ajustes</h3>
             <p class="text-xs text-slate-500 mt-1">Los cambios son de demostración y se pierden al recargar.</p>
             <button id="profile-login" onclick="openAuthModal('login')" class="hidden mt-4 text-sm font-semibold text-brand-700">Iniciar sesión para editar el perfil</button>
             <form onsubmit="saveProfile(event)" class="space-y-4 mt-4">
@@ -459,11 +594,11 @@
               <label class="block text-sm font-semibold text-slate-700">Presentación
                 <textarea id="profile-bio" maxlength="200" rows="3" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal"></textarea>
               </label>
-              <label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="profile-notifications" /> Mostrar notificaciones de actividad simulada</label>
+              <label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="profile-notifications" /> Mostrar notificaciones</label>
               <button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar cambios</button>
             </form>
-            <button id="profile-logout" onclick="logoutUser(); switchTab('inicio')" class="mt-4 text-sm font-semibold text-coral-500">Cerrar sesión</button>
-          </div>
+            <button id="profile-logout" type="button" onclick="logoutUser()" class="mt-4 text-sm font-semibold text-coral-500">Cerrar sesión</button>
+          </section>
         </div>
 
         <!-- ==================== VISTA 3: MENSAJES (CHAT VECINAL) ==================== -->
@@ -650,7 +785,7 @@
     </button>
   </nav>
 
-  <section class="fixed-ads fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]" aria-label="Publicidad ficticia de demostración">
+  <section class="fixed-ads fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]" aria-label="Publicidad">
     <div class="h-16 flex items-center">
       <div id="demo-ads-viewport" class="demo-ads-viewport flex-1" tabindex="0" aria-label="Ejemplos de publicidad" onclick="openAdFromEvent(event)">
         <div id="demo-ads-track" class="demo-ads-track">
@@ -678,17 +813,15 @@
           </div>
         </div>
       </div>
-      <button id="demo-ads-pause" type="button" onclick="toggleDemoAds()" aria-label="Pausar publicidad de demostración" aria-pressed="false" class="shrink-0 p-2 mr-1 text-slate-600 hover:bg-slate-100 rounded-full"><i data-lucide="pause" class="w-4 h-4"></i></button>
+      <button id="ad-publish-open" type="button" onclick="openAdPublish()" class="shrink-0 max-w-28 sm:max-w-none px-3 text-xs font-semibold text-brand-700 underline">Publica tu negocio aquí</button>
     </div>
+    <span id="ad-load-status" role="status" class="sr-only"></span>
   </section>
+  </div>
 
   <!-- ==================== MODAL 1: INICIAR SESIÓN / CREAR CUENTA ==================== -->
-  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in relative">
-      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-
       <div class="flex items-center gap-2.5 mb-4">
         <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white">
           <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -705,10 +838,10 @@
 
       <!-- Tabs Login / Registro -->
       <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-4">
-        <button id="tab-login-btn" onclick="setAuthMode('login')" class="py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all">
+        <button id="tab-login-btn" type="button" disabled onclick="setAuthMode('login')" class="py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all">
           Iniciar Sesión
         </button>
-        <button id="tab-signup-btn" onclick="setAuthMode('signup')" class="py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all">
+        <button id="tab-signup-btn" type="button" disabled onclick="setAuthMode('signup')" class="py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all">
           Crear Cuenta
         </button>
       </div>
@@ -720,34 +853,21 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
-          <input type="email" id="auth-email" required value="elena.martinez@vecinexo.es" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+          <input type="email" id="auth-email" required autocomplete="email" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
-          <input type="password" id="auth-pass" required value="••••••••" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+          <label for="auth-pass" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
+          <div class="relative">
+            <input type="password" id="auth-pass" required autocomplete="current-password" class="w-full pl-3.5 pr-12 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
+            <button type="button" id="toggle-auth-password" onclick="toggleAuthPassword()" aria-label="Mostrar contraseña" aria-controls="auth-pass" aria-pressed="false" class="absolute inset-y-0 right-0 px-3 text-slate-500 hover:text-brand-700"><i data-lucide="eye" class="w-5 h-5"></i></button>
+          </div>
         </div>
-        <button type="submit" id="auth-submit-btn" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-all mt-2">
+        <button type="submit" id="auth-submit-btn" disabled class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-all mt-2">
           Entrar al Rellano
         </button>
+        <p id="auth-status" role="status" aria-live="polite" class="text-sm text-slate-600">Comprobando la sesión…</p>
+        <p id="auth-error-detail" role="alert" translate="no" class="text-sm text-coral-500"></p>
       </form>
-
-      <button id="mobile-logout-btn" onclick="logoutUser(); closeAuthModal()" class="hidden mt-3 w-full py-2 text-sm font-semibold text-coral-500 hover:bg-slate-50 rounded-xl">Cerrar sesión</button>
-
-      <!-- Cambio rápido de vecino de prueba -->
-      <div class="mt-4 pt-4 border-t border-slate-100">
-        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Acceso rápido de demostración:</p>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="quickSwitchUser('Elena M.', 'Portal 1 · 2ºA', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80')" class="text-xs bg-slate-100 hover:bg-brand-50 hover:text-brand-700 px-2.5 py-1.5 rounded-lg font-medium transition-colors">
-            👩 Elena M.
-          </button>
-          <button onclick="quickSwitchUser('Pablo R.', 'Portal 3 · Bajo', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80')" class="text-xs bg-slate-100 hover:bg-brand-50 hover:text-brand-700 px-2.5 py-1.5 rounded-lg font-medium transition-colors">
-            👨 Pablo R.
-          </button>
-          <button onclick="quickSwitchUser('Sra. Carmen G.', 'Portal 1 · 1ºB', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80')" class="text-xs bg-slate-100 hover:bg-brand-50 hover:text-brand-700 px-2.5 py-1.5 rounded-lg font-medium transition-colors">
-            👵 Sra. Carmen
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -778,7 +898,7 @@
         <img id="story-viewer-img" src="" alt="Historia" class="absolute inset-0 w-full h-full object-cover" />
         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40"></div>
         <div class="relative z-10 p-6 text-white w-full">
-          <p id="story-viewer-caption" class="text-base font-medium leading-snug"></p>
+          <p id="story-viewer-caption" translate="no" class="text-base font-medium leading-snug"></p>
         </div>
       </div>
     </div>
@@ -828,17 +948,19 @@
   </div>
 
   <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="i18n.js"></script>
   <script>
     // Estado inicial de la aplicación
     const demoGroupStart = Date.now() - 50 * 60 * 1000;
     const state = {
       currentUser: {
-        id: 'demo:Elena M.',
-        name: 'Elena M.',
-        portal: 'Portal 1 · 2ºA',
+        id: '',
+        name: '',
+        portal: '',
         avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-        isLoggedIn: true,
-        communityAccess: true,
+        isLoggedIn: false,
+        communityAccess: false,
         bio: ''
       },
       activeTab: 'inicio',
@@ -1074,6 +1196,7 @@
       renderAuthHeader();
       renderStories();
       renderPosts();
+      if (typeof renderStorageWall === 'function') renderStorageWall();
       renderAds();
       renderNeighbors();
       renderChats();
@@ -1086,37 +1209,23 @@
     // 1. Cabecera y estado de sesión
     function renderAuthHeader() {
       const desktopArea = document.getElementById('desktop-auth-area');
-      const mobileLogoutButton = document.getElementById('mobile-logout-btn');
       const composerAvatar = document.getElementById('composer-avatar');
-
-      mobileLogoutButton.classList.toggle('hidden', !state.currentUser.isLoggedIn);
-      mobileLogoutButton.classList.toggle('md:hidden', state.currentUser.isLoggedIn);
 
       if (state.currentUser.isLoggedIn) {
         composerAvatar.src = state.currentUser.avatar;
         desktopArea.innerHTML = `
           <div class="flex items-center gap-3">
-            <button onclick="openAuthModal('login')" class="flex items-center gap-2.5 bg-slate-100/80 hover:bg-slate-200/70 pl-2 pr-3.5 py-1.5 rounded-xl transition-colors">
+            <button onclick="switchTab('ajustes')" class="flex items-center gap-2.5 bg-slate-100/80 hover:bg-slate-200/70 pl-2 pr-3.5 py-1.5 rounded-xl transition-colors">
               <img src="${state.currentUser.avatar}" alt="${escapeHtml(state.currentUser.name)}" class="w-7 h-7 rounded-full object-cover border border-brand-500" />
               <div class="text-left leading-tight">
-                <p class="text-xs font-bold text-slate-800">${escapeHtml(state.currentUser.name)}</p>
+                <p translate="no" class="text-xs font-bold text-slate-800">${escapeHtml(state.currentUser.name)}</p>
                 <p class="text-[10px] text-slate-500">${escapeHtml(state.currentUser.portal)}</p>
               </div>
-            </button>
-            <button onclick="logoutUser()" title="Cerrar sesión" class="text-xs font-semibold text-slate-500 hover:text-coral-500 px-2.5 py-2 rounded-xl hover:bg-slate-100 transition-colors">
-              Salir
             </button>
           </div>
         `;
       } else {
-        desktopArea.innerHTML = `
-          <button onclick="openAuthModal('login')" class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-brand-700 hover:bg-slate-100 rounded-xl border border-slate-200 transition-all">
-            Iniciar Sesión
-          </button>
-          <button onclick="openAuthModal('signup')" class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-xs transition-all">
-            Crear Cuenta
-          </button>
-        `;
+        desktopArea.replaceChildren();
       }
     }
 
@@ -1202,9 +1311,9 @@
         const postContent = post.textOnImage || post.backgroundColor
           ? `<div class="mt-3 relative min-h-[15rem] rounded-xl overflow-hidden flex items-center justify-center p-6" style="background-color:${post.backgroundColor || '#334155'}">
                ${post.textOnImage ? `<img src="${post.images[0]}" alt="Foto de la publicación" class="absolute inset-0 w-full h-full object-cover" /><div class="absolute inset-0 bg-black/50"></div>` : ''}
-               <p class="relative text-white text-center text-lg font-semibold leading-relaxed whitespace-pre-wrap break-words max-w-full">${safeContent}</p>
+               <p translate="no" class="relative text-white text-center text-lg font-semibold leading-relaxed whitespace-pre-wrap break-words max-w-full">${safeContent}</p>
              </div>`
-          : `<p class="mt-3 text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">${safeContent}</p>`;
+          : `<p translate="no" class="mt-3 text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">${safeContent}</p>`;
 
         return `
           <article class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/70 animate-fade-in">
@@ -1214,7 +1323,7 @@
                 <img src="${post.avatar}" alt="${escapeHtml(post.author)}" class="w-10 h-10 rounded-full object-cover border border-slate-200" />
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h3 class="text-sm font-bold text-slate-900">${escapeHtml(post.author)}</h3>
+                    <h3 translate="no" class="text-sm font-bold text-slate-900">${escapeHtml(post.author)}</h3>
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}">${post.category}</span>
                   </div>
                   <div class="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
@@ -1276,8 +1385,8 @@
             <div id="comments-box-${post.id}" class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
               ${post.comments.map(c => `
                 <div class="bg-slate-50 rounded-xl px-3 py-2 text-xs">
-                  <span class="font-bold text-slate-800">${escapeHtml(c.author)}: </span>
-                  <span class="text-slate-600">${escapeHtml(c.text)}</span>
+                  <span translate="no" class="font-bold text-slate-800">${escapeHtml(c.author)}: </span>
+                  <span translate="no" class="text-slate-600">${escapeHtml(c.text)}</span>
                 </div>
               `).join('')}
               <form onsubmit="addComment(event, '${post.id}')" class="flex items-center gap-2 pt-1">
@@ -1304,7 +1413,7 @@
       { title: 'Ideas para tu hogar', desc: 'Una tienda de ejemplo con decoración, pequeño mobiliario y ofertas de temporada.', links: [['Ver tienda', 'https://example.com/tienda']] },
       { title: 'Un respiro verde', desc: 'Un vivero de ejemplo con plantas de interior, macetas y asesoramiento para tu terraza.', links: [['Visitar web', 'https://example.com/vivero'], ['Llamar', 'tel:+34900000004']] }
     ];
-    const adsScroll = { pos: 0, paused: false, hover: false, last: 0, speed: 36 };
+    const adsScroll = { pos: 0, hover: false, last: 0, speed: 36 };
 
     function adsViewport() { return document.getElementById('demo-ads-viewport'); }
 
@@ -1314,7 +1423,7 @@
       const dt = Math.min(now - adsScroll.last, 100) / 1000;
       adsScroll.last = now;
       if (Math.abs(viewport.scrollLeft - adsScroll.pos) > 3) adsScroll.pos = viewport.scrollLeft;
-      if (!adsScroll.paused && !adsScroll.hover && !document.getElementById('ad-dialog').open && half > 0) {
+      if (!adsScroll.hover && !document.getElementById('ad-dialog').open && !document.getElementById('ad-publish-dialog').open && half > 0) {
         adsScroll.pos += adsScroll.speed * dt;
         if (adsScroll.pos >= half) adsScroll.pos -= half;
         viewport.scrollLeft = adsScroll.pos;
@@ -1328,9 +1437,18 @@
     }
 
     function openAdFromEvent(event) {
+      const paidCard = event.target.closest('[data-paid-ad]');
+      if (paidCard) {
+        openPaidAd(paidCard.dataset.paidAd);
+        return;
+      }
       const card = event.target.closest('[data-ad]');
       if (!card) return;
       const ad = DEMO_ADS[Number(card.dataset.ad)];
+      document.getElementById('ad-dialog-label').textContent = 'Publicidad demo';
+      document.getElementById('ad-dialog-title').removeAttribute('translate');
+      document.getElementById('ad-dialog-desc').removeAttribute('translate');
+      document.getElementById('ad-dialog-image').classList.add('hidden');
       document.getElementById('ad-dialog-title').textContent = ad.title;
       document.getElementById('ad-dialog-desc').textContent = ad.desc;
       const links = document.getElementById('ad-dialog-links');
@@ -1343,15 +1461,6 @@
         return a;
       }));
       document.getElementById('ad-dialog').showModal();
-    }
-
-    function toggleDemoAds() {
-      const paused = adsScroll.paused = !adsScroll.paused;
-      const button = document.getElementById('demo-ads-pause');
-      button.innerHTML = `<i data-lucide="${paused ? 'play' : 'pause'}" class="w-4 h-4"></i>`;
-      button.setAttribute('aria-label', `${paused ? 'Reanudar' : 'Pausar'} publicidad de demostración`);
-      button.setAttribute('aria-pressed', String(paused));
-      lucide.createIcons();
     }
 
     function renderAds() {
@@ -1577,11 +1686,11 @@
               </div>`}
           <div class="min-w-0 flex-1">
             <div class="flex items-baseline justify-between gap-2">
-              <p class="text-[15px] ${c.unread > 0 ? 'font-extrabold' : 'font-bold'} text-slate-900 truncate">${escapeHtml(c.name)}</p>
+              <p translate="no" class="text-[15px] ${c.unread > 0 ? 'font-extrabold' : 'font-bold'} text-slate-900 truncate">${escapeHtml(c.name)}</p>
               <span class="text-[11px] shrink-0 ${c.unread > 0 ? 'text-brand-600 font-semibold' : 'text-slate-400'}">${escapeHtml(timestamp ? formatChatListTime(timestamp) : fallbackTime)}</span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <p class="text-[13px] truncate ${c.unread > 0 ? 'text-slate-800 font-medium' : 'text-slate-500'}">${escapeHtml(preview)}</p>
+              <p translate="no" class="text-[13px] truncate ${c.unread > 0 ? 'text-slate-800 font-medium' : 'text-slate-500'}">${escapeHtml(preview)}</p>
               <span class="flex items-center gap-1.5 shrink-0">
                 ${c.muted ? '<i data-lucide="bell-off" class="w-3.5 h-3.5 text-slate-400"></i>' : ''}
                 ${c.unread > 0 ? `<span class="min-w-5 h-5 px-1.5 rounded-full bg-brand-600 text-white text-[11px] font-bold flex items-center justify-center" aria-label="${c.unread} sin leer">${c.unread}</span>` : ''}
@@ -1645,7 +1754,7 @@
               ? '<div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="users" class="w-5 h-5"></i></div>'
               : `<img src="${escapeHtml(activeChat.avatar)}" alt="" class="w-10 h-10 rounded-full object-cover shrink-0" />`}
             <div class="min-w-0 ml-1.5">
-              <h4 class="text-sm font-bold truncate">${escapeHtml(activeChat.name)}</h4>
+              <h4 translate="no" class="text-sm font-bold truncate">${escapeHtml(activeChat.name)}</h4>
               <p class="text-[11px] text-white/80 truncate">${activeChat.isGroup
                 ? escapeHtml(activeChat.participants.join(', '))
                 : (activeChat.online ? 'en línea' : escapeHtml(activeChat.portal))}</p>
@@ -1723,12 +1832,12 @@
             ? `<img src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || 'Imagen')}" class="mt-1 rounded-xl max-h-64 w-full object-cover" />`
             : m.type === 'file'
               ? `<div class="mt-1 flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2"><i data-lucide="file-text" class="w-5 h-5 shrink-0"></i><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(m.name)}</p><p class="text-[11px] opacity-80">${escapeHtml(m.size || '')}</p></div></div>`
-              : `<p class="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed">${escapeHtml(m.text)}</p>`;
+              : `<p translate="no" class="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed">${escapeHtml(m.text)}</p>`;
         return `
           ${dayDivider}
           <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
             <article class="max-w-[88%] sm:max-w-[75%] min-w-[35%] ${m.type === 'voice' ? 'w-[88%] sm:w-80' : ''} rounded-2xl border px-3.5 py-2 shadow-sm ${bubbleColor} ${isMine ? 'rounded-br-md' : 'rounded-bl-md'}">
-              <p class="text-[11px] font-bold ${isMine ? 'text-white' : activeChat.isGroup ? participantColor.name : 'text-brand-700'}">${escapeHtml(senderName)}</p>
+              <p translate="no" class="text-[11px] font-bold ${isMine ? 'text-white' : activeChat.isGroup ? participantColor.name : 'text-brand-700'}">${escapeHtml(senderName)}</p>
               ${body}
               <time ${sentDate ? `datetime="${sentDate.toISOString()}"` : ''} class="mt-1 block text-right text-[10px] ${timeColor}">${escapeHtml(time)}${isMine ? ' ✓✓' : ''}</time>
             </article>
@@ -1934,6 +2043,7 @@
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl';
         const name = document.createElement('span');
+        name.setAttribute('translate', 'no');
         name.className = 'text-sm font-semibold text-slate-800 break-words min-w-0';
         name.textContent = group.name;
         const button = document.createElement('button');
@@ -1991,6 +2101,7 @@
         feed.className = 'space-y-2 mt-4';
         state.communityMessages.forEach(item => {
           const entry = document.createElement('p');
+          entry.setAttribute('translate', 'no');
           entry.className = 'p-3 bg-slate-50 rounded-xl text-sm text-slate-700 break-words';
           entry.textContent = `${item.author}: ${item.text}`;
           feed.append(entry);
@@ -2046,7 +2157,16 @@
       state.notifications.forEach(item => {
         const row = document.createElement('p');
         row.className = `p-3 rounded-xl text-sm ${item.read ? 'bg-slate-50 text-slate-600' : 'bg-brand-50 text-brand-800 font-semibold'}`;
-        row.textContent = item.text;
+        if (item.storageItem) {
+          const label = document.createElement('span');
+          label.textContent = item.storageItem.kind === 'sale' ? 'Nueva venta' : 'Nuevo préstamo';
+          const detail = document.createElement('span');
+          detail.setAttribute('translate', 'no');
+          detail.textContent = `: ${item.storageItem.owner_name} — ${item.storageItem.title}`;
+          row.append(label, detail);
+        } else {
+          row.textContent = item.text;
+        }
         list.append(row);
       });
     }
@@ -2089,6 +2209,10 @@
     }
 
     function switchTab(tabName, keepChat = false) {
+      if (!state.currentUser.isLoggedIn) {
+        openAuthModal('login');
+        return;
+      }
       state.activeTab = tabName;
       ['inicio', 'social', 'comunidad', 'mensajes', 'anuncios', 'notificaciones', 'ajustes'].forEach(t => {
         const el = document.getElementById(`view-${t}`);
@@ -2131,6 +2255,7 @@
       const clearBtn = document.getElementById('clear-search-btn');
       if (clearBtn) clearBtn.classList.toggle('hidden', !val);
       renderPosts();
+      if (typeof renderStorageWall === 'function') renderStorageWall();
       renderAds();
       lucide.createIcons();
     }
@@ -2140,6 +2265,7 @@
       document.getElementById('desktop-search').value = '';
       document.getElementById('clear-search-btn').classList.add('hidden');
       renderPosts();
+      if (typeof renderStorageWall === 'function') renderStorageWall();
       renderAds();
       lucide.createIcons();
     }
@@ -2299,8 +2425,11 @@
         : '';
       preview.style.backgroundSize = 'cover';
       preview.style.backgroundPosition = 'center';
-      document.getElementById('story-preview-caption').textContent =
-        document.getElementById('new-story-caption').value || 'Vista previa de tu historia';
+      const caption = document.getElementById('story-preview-caption');
+      const text = document.getElementById('new-story-caption').value;
+      if (text) caption.setAttribute('translate', 'no');
+      else caption.removeAttribute('translate');
+      caption.textContent = text || 'Vista previa de tu historia';
       document.querySelectorAll('#story-colors button').forEach(button => {
         const selected = !storyDraftImage && button.dataset.color === storyDraftColor;
         button.setAttribute('aria-pressed', String(selected));
@@ -2712,18 +2841,145 @@
 
     // Autenticación / Modales
     let authMode = 'login';
+    let authClient = null;
+    let authCheckVersion = 0;
+
+    function setAuthBusy(busy) {
+      ['tab-login-btn', 'tab-signup-btn', 'auth-submit-btn'].forEach(id => {
+        document.getElementById(id).disabled = busy;
+      });
+    }
+
+    function showAuthStatus(message) {
+      document.getElementById('auth-status').textContent = message;
+      document.getElementById('auth-error-detail').textContent = '';
+    }
+
+    function showSignedOut() {
+      const hadSession = state.currentUser.isLoggedIn;
+      authCheckVersion++;
+      state.currentUser.isLoggedIn = false;
+      document.getElementById('app-shell').hidden = true;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('auth-pass').value = '';
+      setPasswordVisibility(false);
+      if (hadSession) window.location.reload();
+    }
+
+    async function verifySession() {
+      const version = ++authCheckVersion;
+      try {
+        const { data: sessionData, error: sessionError } = await authClient.auth.getSession();
+        if (version !== authCheckVersion) return;
+        if (sessionError) throw sessionError;
+        if (!sessionData.session) {
+          showSignedOut();
+          showAuthStatus('');
+          return;
+        }
+        const { data, error } = await authClient.auth.getUser();
+        if (version !== authCheckVersion) return;
+        if (error) throw error;
+        if (!data.user) throw new Error('Supabase no devolvió un usuario verificado.');
+        if (state.currentUser.isLoggedIn) {
+          if (state.currentUser.id !== data.user.id) window.location.reload();
+          return;
+        }
+        const fullName = typeof data.user.user_metadata?.full_name === 'string' ? data.user.user_metadata.full_name.trim() : '';
+        const parts = fullName.match(/^(.*?)\s*\((.*?)\)\s*$/);
+        state.currentUser = {
+          id: data.user.id,
+          name: (parts ? parts[1] : fullName) || data.user.email || 'Vecino',
+          portal: parts ? parts[2] : '',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+          isLoggedIn: true,
+          communityAccess: false,
+          bio: ''
+        };
+        document.getElementById('auth-pass').value = '';
+        setPasswordVisibility(false);
+        document.getElementById('auth-modal').classList.add('hidden');
+        document.getElementById('app-shell').hidden = false;
+        document.getElementById('app-shell').classList.remove('hidden');
+        renderAll();
+        if (typeof initSharedStorage === 'function') initSharedStorage();
+        if (typeof initPaidAds === 'function') initPaidAds();
+        if (state.activeTab === 'ajustes') renderProfile();
+      } catch (error) {
+        if (version !== authCheckVersion) return;
+        console.error('Error al comprobar la sesión:', error);
+        showSignedOut();
+        showAuthStatus('No se pudo verificar la sesión. Comprueba tu conexión e inicia sesión de nuevo.');
+      }
+    }
+
+    async function initAuth() {
+      if (!window.supabase) {
+        showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
+        return;
+      }
+      try {
+        authClient = window.supabase.createClient(
+          'https://mwppfinuptvtkrvdplqd.supabase.co',
+          'sb_publishable_csLcDhBt0KbvUwEtcn3i6A_P-EkTByY'
+        );
+      } catch (error) {
+        console.error('Error al iniciar el servicio de autenticación:', error);
+        showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
+        return;
+      }
+      authClient.auth.onAuthStateChange(event => {
+        if (event === 'SIGNED_OUT') {
+          showSignedOut();
+          showAuthStatus('');
+        } else if (event === 'SIGNED_IN') {
+          setTimeout(() => { verifySession(); }, 0);
+        }
+      });
+      await verifySession();
+      setAuthBusy(false);
+    }
+
+    function toggleDemoLoan(button) {
+      const loaned = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(loaned));
+      button.textContent = loaned ? 'Marcar devuelto' : 'Marcar prestado';
+    }
+
+    function setPasswordVisibility(visible) {
+      const input = document.getElementById('auth-pass');
+      const button = document.getElementById('toggle-auth-password');
+      input.type = visible ? 'text' : 'password';
+      button.setAttribute('aria-pressed', String(visible));
+      button.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      button.innerHTML = `<i data-lucide="${visible ? 'eye-off' : 'eye'}" class="w-5 h-5"></i>`;
+      lucide.createIcons();
+    }
+
+    function toggleAuthPassword() {
+      setPasswordVisibility(document.getElementById('auth-pass').type === 'password');
+    }
+
     function openAuthModal(mode = 'login') {
+      if (state.currentUser.isLoggedIn) return;
       setAuthMode(mode);
       document.getElementById('auth-modal').classList.remove('hidden');
     }
 
     function closeAuthModal() {
+      if (!state.currentUser.isLoggedIn) return;
       document.getElementById('auth-modal').classList.add('hidden');
+      setPasswordVisibility(false);
     }
 
     function setAuthMode(mode) {
       authMode = mode;
       const isSignup = mode === 'signup';
+      setPasswordVisibility(false);
+      document.getElementById('auth-pass').autocomplete = isSignup ? 'new-password' : 'current-password';
+      document.getElementById('auth-name').required = isSignup;
+      showAuthStatus('');
       document.getElementById('auth-modal-title').textContent = isSignup ? 'Crear Cuenta Vecinal' : 'Iniciar Sesión en El Rellano';
       document.getElementById('signup-name-field').classList.toggle('hidden', !isSignup);
       document.getElementById('auth-submit-btn').textContent = isSignup ? 'Registrarme en el Rellano' : 'Entrar al Rellano';
@@ -2736,51 +2992,53 @@
         : 'py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all';
     }
 
-    function handleAuthSubmit(e) {
+    async function handleAuthSubmit(e) {
       e.preventDefault();
-      if (authMode === 'signup') {
-        const rawName = document.getElementById('auth-name').value.trim() || 'Nuevo Vecino';
-        state.currentUser = {
-          id: 'signup:' + Date.now(),
-          name: rawName.split('(')[0].trim(),
-          portal: rawName.includes('(') ? rawName.split('(')[1].replace(')', '') : 'Portal 2 · 1ºA',
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-          isLoggedIn: true,
-          communityAccess: false,
-          bio: ''
-        };
-        showToast(`¡Bienvenido al Rellano, ${state.currentUser.name}!`);
-      } else {
-        state.currentUser.isLoggedIn = true;
-        showToast(`Sesión iniciada como ${state.currentUser.name}`);
+      if (!authClient) {
+        showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
+        return;
       }
-      closeAuthModal();
-      renderAuthHeader();
-      renderCommunity();
-      renderInterestGroups();
-      if (state.activeTab === 'ajustes') renderProfile();
-      lucide.createIcons();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-pass').value;
+      const name = document.getElementById('auth-name').value.trim();
+      if (authMode === 'signup' && !name) {
+        showAuthStatus('Escribe tu nombre para crear la cuenta.');
+        return;
+      }
+      setAuthBusy(true);
+      showAuthStatus('Conectando…');
+      try {
+        const result = authMode === 'signup'
+          ? await authClient.auth.signUp({ email, password, options: { data: { full_name: name } } })
+          : await authClient.auth.signInWithPassword({ email, password });
+        if (result.error) throw result.error;
+        if (!result.data.session) {
+          showAuthStatus('Comprueba tu correo para confirmar la cuenta antes de iniciar sesión.');
+          return;
+        }
+        await verifySession();
+      } catch (error) {
+        console.error('Error de autenticación:', error);
+        showAuthStatus('No se pudo completar el acceso. Comprueba tus datos y vuelve a intentarlo.');
+        document.getElementById('auth-error-detail').textContent = error.message || '';
+      } finally {
+        setAuthBusy(false);
+      }
     }
 
-    function quickSwitchUser(name, portal, avatar) {
-      state.currentUser = { id: 'demo:' + name, name, portal, avatar, isLoggedIn: true, communityAccess: true, bio: '' };
-      closeAuthModal();
-      renderAuthHeader();
-      renderCommunity();
-      renderInterestGroups();
-      if (state.activeTab === 'ajustes') renderProfile();
-      lucide.createIcons();
-      showToast(`Cambiado al perfil de ${name}`);
-    }
-
-    function logoutUser() {
-      state.currentUser.isLoggedIn = false;
-      renderAuthHeader();
-      renderCommunity();
-      renderInterestGroups();
-      if (state.activeTab === 'ajustes') renderProfile();
-      lucide.createIcons();
-      showToast('Has cerrado sesión');
+    async function logoutUser() {
+      const button = document.getElementById('profile-logout');
+      button.disabled = true;
+      try {
+        const { error } = await authClient.auth.signOut();
+        if (error) throw error;
+        showSignedOut();
+      } catch (error) {
+        console.error('Error al cerrar sesión:', error);
+        showToast('No se pudo cerrar la sesión. Vuelve a intentarlo.');
+      } finally {
+        button.disabled = false;
+      }
     }
 
     // Toast helper
@@ -2808,7 +3066,11 @@
       viewport.addEventListener('pointerleave', () => { adsScroll.hover = false; });
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(tickDemoAds);
       renderAll();
+      initLanguage();
+      initAuth();
     });
   </script>
+  <script src="storage.js" onerror="document.getElementById('storage-open').disabled = true; document.getElementById('storage-wall').textContent = 'No se pudo cargar el trastero. Recarga la página.'"></script>
+  <script src="ads.js" onerror="document.getElementById('ad-publish-open').disabled = true; document.getElementById('ad-load-status').textContent = 'No se pudo cargar la publicidad. Recarga la página.'"></script>
 </body>
 </html>
