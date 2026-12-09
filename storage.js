@@ -6,9 +6,40 @@ const sharedStorage = {
   error: '',
   loading: null,
   timer: null,
-  submitting: false
+  submitting: false,
+  filters: { query: '', category: 'all', status: 'all', maxPrice: '', sort: 'recent' }
 };
 const storageBucket = 'rellano-storage-images';
+const storageCategories = {
+  hogar: 'Hogar', muebles: 'Muebles', electronica: 'Electrónica', ropa: 'Ropa y accesorios',
+  deporte: 'Deporte y ocio', ninos: 'Infantil', libros: 'Libros y música', otros: 'Otros'
+};
+const saleStatuses = { available: 'Disponible', reserved: 'Reservado', sold: 'Vendido' };
+const saleStatusStyles = {
+  available: 'bg-emerald-100 text-emerald-800',
+  reserved: 'bg-amber-100 text-amber-800',
+  sold: 'bg-slate-200 text-slate-700'
+};
+
+function setStorageFilter(name, value) {
+  sharedStorage.filters[name] = value;
+  renderStorageList();
+}
+
+function resetStorageFilters() {
+  sharedStorage.filters = { query: '', category: 'all', status: 'all', maxPrice: '', sort: 'recent' };
+  ['query', 'category', 'status', 'maxPrice', 'sort'].forEach(name => {
+    document.getElementById('storage-filter-' + name).value = sharedStorage.filters[name];
+  });
+  renderStorageList();
+}
+
+function contactStorageOwner(item) {
+  if (typeof openDirectChat !== 'function') return;
+  const label = item.kind === 'sale' ? 'comprar' : 'pedir prestado';
+  document.getElementById('storage-dialog').close();
+  openDirectChat(item.owner_id, item.owner_name, `Hola, me interesa ${label} «${item.title}». ¿Sigue disponible?`);
+}
 
 function openStorage() {
   if (!requireDemoLogin()) return;
@@ -31,6 +62,8 @@ function setStorageTab(tab) {
   });
   document.getElementById('storage-list').setAttribute('aria-labelledby', 'storage-tab-' + tab);
   document.getElementById('storage-demo-loans').classList.toggle('hidden', tab !== 'loan');
+  document.getElementById('storage-slogan').classList.toggle('hidden', tab !== 'sale');
+  document.querySelectorAll('.storage-sale-filter').forEach(element => element.classList.toggle('hidden', tab !== 'sale'));
   renderStorageList();
 }
 
@@ -39,6 +72,7 @@ function openStorageForm() {
   const sale = sharedStorage.tab === 'sale';
   document.getElementById('storage-form-title').textContent = sale ? 'Publicar venta' : 'Publicar préstamo';
   document.getElementById('storage-price-field').classList.toggle('hidden', !sale);
+  document.getElementById('storage-category-field').classList.toggle('hidden', !sale);
   document.getElementById('storage-item-price').required = sale;
   document.getElementById('storage-item-description').required = sale;
   document.getElementById('storage-item-image').required = sale;
@@ -78,7 +112,13 @@ function storageCard(item, wall = false) {
   const image = storageImage(item);
   if (image) article.append(image);
   const body = storageElement('div', null, 'p-4 space-y-2');
-  const kind = storageElement('p', item.kind === 'sale' ? 'Venta' : 'Préstamo', 'text-xs font-semibold text-brand-700 uppercase');
+  const status = item.sale_status || 'available';
+  const kind = storageElement('div', null, 'flex flex-wrap items-center gap-2');
+  kind.append(storageElement('span', item.kind === 'sale' ? 'Venta' : 'Préstamo', 'text-xs font-semibold text-brand-700 uppercase'));
+  if (item.kind === 'sale') {
+    kind.append(storageElement('span', saleStatuses[status], `text-xs font-semibold px-2 py-0.5 rounded-full ${saleStatusStyles[status]}`));
+    kind.append(storageElement('span', storageCategories[item.category] || storageCategories.otros, 'text-xs text-slate-500'));
+  }
   body.append(kind, storageElement('h3', item.title, 'font-bold text-slate-900 break-words', true));
   if (item.description) body.append(storageElement('p', item.description, 'text-sm text-slate-600 whitespace-pre-wrap break-words', true));
   if (item.kind === 'sale') {
@@ -101,6 +141,21 @@ function storageCard(item, wall = false) {
     button.setAttribute('aria-pressed', String(!item.available));
     button.addEventListener('click', () => updateSharedLoan(item, button));
     body.append(button);
+  } else if (item.kind === 'sale' && item.owner_id === state.currentUser.id) {
+    const group = storageElement('div', null, 'flex flex-wrap gap-2');
+    Object.entries(saleStatuses).forEach(([value, label]) => {
+      const button = storageElement('button', label, `px-3 py-1.5 rounded-lg text-xs font-semibold ${value === status ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'}`);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(value === status));
+      button.addEventListener('click', () => updateSaleStatus(item, value, group));
+      group.append(button);
+    });
+    body.append(group);
+  } else if (item.owner_id !== state.currentUser.id && !(item.kind === 'sale' && status === 'sold')) {
+    const contact = storageElement('button', item.kind === 'sale' ? 'Contactar con el vendedor' : 'Contactar con el propietario', 'w-full px-3 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold');
+    contact.type = 'button';
+    contact.addEventListener('click', () => contactStorageOwner(item));
+    body.append(contact);
   }
   article.append(body);
   return article;
@@ -109,9 +164,24 @@ function storageCard(item, wall = false) {
 function renderStorageList() {
   const list = document.getElementById('storage-list');
   list.replaceChildren();
-  const items = sharedStorage.items.filter(item => item.kind === sharedStorage.tab);
+  const filters = sharedStorage.filters;
+  const query = filters.query.trim().toLocaleLowerCase();
+  const maxPrice = filters.maxPrice === '' ? Infinity : Number(filters.maxPrice) * 100;
+  const all = sharedStorage.items.filter(item => item.kind === sharedStorage.tab);
+  const items = all.filter(item => {
+    if (query && ![item.title, item.description, item.owner_name].some(value => value.toLocaleLowerCase().includes(query))) return false;
+    if (item.kind !== 'sale') return true;
+    return (filters.category === 'all' || (item.category || 'otros') === filters.category)
+      && (filters.status === 'all' || (item.sale_status || 'available') === filters.status)
+      && (!Number.isFinite(maxPrice) || item.price_cents <= maxPrice);
+  });
+  if (sharedStorage.tab === 'sale' && filters.sort !== 'recent') {
+    items.sort((a, b) => filters.sort === 'price-asc' ? a.price_cents - b.price_cents : b.price_cents - a.price_cents);
+  }
   if (!items.length && !sharedStorage.error) {
-    list.append(storageElement('p', sharedStorage.tab === 'sale' ? 'Todavía no hay ventas.' : 'Todavía no hay préstamos.', 'text-sm text-slate-500'));
+    const empty = all.length ? 'Ningún artículo coincide con los filtros.'
+      : sharedStorage.tab === 'sale' ? 'Todavía no hay ventas.' : 'Todavía no hay préstamos.';
+    list.append(storageElement('p', empty, 'text-sm text-slate-500'));
   }
   items.forEach(item => list.append(storageCard(item)));
 }
@@ -213,7 +283,7 @@ function initSharedStorage() {
 function setStorageSubmitting(submitting) {
   sharedStorage.submitting = submitting;
   ['storage-publish', 'storage-submit', 'storage-cancel', 'storage-tab-sale', 'storage-tab-loan',
-    'storage-item-title', 'storage-item-description', 'storage-item-price', 'storage-item-image']
+    'storage-item-title', 'storage-item-description', 'storage-item-price', 'storage-item-image', 'storage-item-category']
     .forEach(id => { document.getElementById(id).disabled = submitting; });
 }
 
@@ -253,7 +323,8 @@ async function publishStorageItem(event) {
     }
     const { error } = await authClient.rpc('rellano_publish_storage_item', {
       p_kind: kind, p_title: title, p_description: description,
-      p_price_cents: kind === 'sale' ? priceCents : null, p_image_path: imagePath
+      p_price_cents: kind === 'sale' ? priceCents : null, p_image_path: imagePath,
+      p_category: kind === 'sale' ? document.getElementById('storage-item-category').value : 'otros'
     });
     if (error) throw error;
     uploaded = false;
@@ -290,6 +361,21 @@ async function updateSharedLoan(item, button) {
     document.getElementById('storage-status').textContent = 'No se pudo actualizar el préstamo.';
   } finally {
     button.disabled = false;
+  }
+}
+
+async function updateSaleStatus(item, status, group) {
+  if ((item.sale_status || 'available') === status) return;
+  group.querySelectorAll('button').forEach(button => { button.disabled = true; });
+  try {
+    const { error } = await authClient.rpc('rellano_set_sale_status', { p_id: item.id, p_status: status });
+    if (error) throw error;
+    if (sharedStorage.loading) await sharedStorage.loading;
+    await refreshSharedStorage(true);
+  } catch (error) {
+    console.error('Error al actualizar la venta:', error);
+    document.getElementById('storage-status').textContent = 'No se pudo actualizar la disponibilidad.';
+    group.querySelectorAll('button').forEach(button => { button.disabled = false; });
   }
 }
 

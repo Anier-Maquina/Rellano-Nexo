@@ -20,6 +20,16 @@ que las tienen activadas. La aplicación comprueba cambios cada 15 segundos
 mientras está visible; las notificaciones leídas se recuerdan solo durante
 la sesión. Las herramientas de ejemplo siguen siendo locales.
 
+Para activar Social, Comunidad y la compraventa con chat, ejecuta después
+[`comunidad_supabase.sql`](comunidad_supabase.sql) (requiere el SQL del
+trastero ya aplicado). Cada usuario aparece en Social tras iniciar sesión una
+vez. Los mensajes son reales pero solo de texto (se consultan cada 6 s); los
+grupos siguen siendo locales. No existe rol de administrador: el tablón y los
+documentos son abiertos a usuarios con sesión, mientras que las incidencias y
+certificados solo los ven su autor y los destinatarios elegidos. El trastero
+añade categoría, filtros y estado (disponible, reservado, vendido); contactar
+con el vendedor abre el chat interno.
+
 Los enlaces de compras abren búsquedas en Amazon, no un catálogo en tiempo
 real.
 
