@@ -1,4 +1,8 @@
-const paidAds = { items: [], loading: false, timer: null, draft: null, submitting: false, error: false };
+/**
+ * @typedef {{id: string, title: string, description: string, image_path: string,
+ *   imageUrl: string, paid_until: string}} PaidAd
+ */
+const paidAds = { items: /** @type {PaidAd[]} */ ([]), loading: false, timer: null, draft: null, submitting: false, error: false };
 const adBucket = 'rellano-ad-images';
 
 function openAdPublish() {

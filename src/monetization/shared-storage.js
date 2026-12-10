@@ -1,3 +1,10 @@
+/**
+ * @typedef {{id: string, kind: 'sale'|'loan', owner_id: string, owner_name: string,
+ *   title: string, description: string|null, image_path: string|null,
+ *   sale_status: 'available'|'reserved'|'sold'|null, category: string|null,
+ *   price_cents: number|null, available: boolean}} StorageItem
+ */
+
 const sharedStorage = {
   tab: 'sale',
   items: [],
@@ -107,6 +114,7 @@ function storageImage(item) {
   return img;
 }
 
+/** @param {StorageItem} item @param {boolean} [wall] */
 function storageCard(item, wall = false) {
   const article = storageElement('article', null, 'bg-white rounded-2xl border border-slate-200 overflow-hidden');
   const image = storageImage(item);
@@ -394,3 +402,10 @@ document.querySelector('[aria-label="Secciones del trastero"]').addEventListener
   document.getElementById('storage-tab-' + sharedStorage.tab).focus();
 });
 setStorageTab('sale');
+
+    function toggleDemoLoan(button) {
+      const loaned = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(loaned));
+      button.textContent = loaned ? 'Marcar devuelto' : 'Marcar prestado';
+    }
+

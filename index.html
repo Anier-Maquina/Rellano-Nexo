@@ -7,10 +7,19 @@
   <meta name="description" content="Red social vecinal para comunicarte con tu comunidad, compartir el trastero y descubrir servicios locales." />
   <meta name="theme-color" content="#0D9488" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="img/icon-192.png" />
-  <link rel="apple-touch-icon" href="img/icon-192.png" />
+  <link rel="icon" type="image/png" href="img/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="img/icons/icon-192.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <script>
+    // En local, una política CSP añadida antes de la etiqueta impide descargar AdSense.
+    if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+      const policy = document.createElement('meta');
+      policy.httpEquiv = 'Content-Security-Policy';
+      policy.content = "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net";
+      document.head.appendChild(policy);
+    }
+  </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2765051099409280"
      crossorigin="anonymous"></script>
   <!-- Tailwind CSS -->
@@ -95,7 +104,7 @@
     .demo-ads-viewport::-webkit-scrollbar { display: none; }
     .demo-ads-track { display: flex; width: max-content; }
     .demo-ads-group { display: flex; align-items: center; gap: 12px; min-width: 100vw; padding-right: 12px; box-sizing: border-box; }
-    #nexo-services-dialog, #nexo-contact-dialog, #new-group-dialog, #contact-dialog, #ad-dialog, #ad-publish-dialog, #shopping-dialog {
+    #nexo-services-dialog, #nexo-contact-dialog, #new-group-dialog, #contact-dialog, #ad-dialog, #ad-publish-dialog, #shopping-dialog, #share-app-dialog {
       width: min(42rem, calc(100% - 2rem));
       max-height: calc(100dvh - 2rem);
       margin: auto;
@@ -119,7 +128,7 @@
       overflow: auto;
       background: #f1f5f9;
     }
-    #nexo-services-dialog::backdrop, #nexo-contact-dialog::backdrop, #new-group-dialog::backdrop, #contact-dialog::backdrop, #ad-dialog::backdrop, #ad-publish-dialog::backdrop, #shopping-dialog::backdrop, #storage-dialog::backdrop {
+    #nexo-services-dialog::backdrop, #nexo-contact-dialog::backdrop, #new-group-dialog::backdrop, #contact-dialog::backdrop, #ad-dialog::backdrop, #ad-publish-dialog::backdrop, #shopping-dialog::backdrop, #share-app-dialog::backdrop, #storage-dialog::backdrop {
       background: rgba(15, 23, 42, .55);
     }
     @media (min-width: 768px) {
@@ -141,7 +150,7 @@
       
       <!-- Logo El Rellano -->
       <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
-        <a href="#" onclick="switchTab('inicio'); return false;" class="flex items-center gap-2 shrink-0 group mr-0.5 sm:mr-2">
+        <button type="button" onclick="shareApp()" aria-label="Compartir El Rellano" class="flex items-center gap-2 shrink-0 group mr-0.5 sm:mr-2">
           <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
             <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />
@@ -150,7 +159,7 @@
             </svg>
           </div>
           <span class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap">El Rellano</span>
-        </a>
+        </button>
         <button type="button" onclick="document.getElementById('nexo-services-dialog').showModal()" aria-label="Abrir servicios de Nexo" aria-haspopup="dialog" class="p-1.5 sm:p-2 text-brand-700 hover:bg-brand-50 rounded-xl">
           <i data-lucide="megaphone" class="w-5 h-5"></i>
         </button>
@@ -158,7 +167,7 @@
           <i data-lucide="bell" class="w-5 h-5"></i>
           <span id="notification-badge" class="hidden absolute top-1 right-1 w-2 h-2 bg-coral-500 rounded-full"></span>
         </button>
-        <button type="button" onclick="document.getElementById('shopping-dialog').showModal()" aria-label="Abrir compras" title="Compras" aria-haspopup="dialog" class="p-1.5 sm:p-2 text-slate-600 hover:text-brand-700 hover:bg-brand-50 rounded-xl">
+        <button type="button" onclick="openAmazonShopping()" aria-label="Abrir compras" title="Compras" aria-haspopup="dialog" class="p-1.5 sm:p-2 text-slate-600 hover:text-brand-700 hover:bg-brand-50 rounded-xl">
           <i data-lucide="shopping-cart" class="w-5 h-5"></i>
         </button>
         <button id="storage-open" type="button" onclick="openStorage()" aria-label="Abrir Trastero Comunitario" title="Trastero Comunitario" aria-haspopup="dialog" class="p-1.5 sm:p-2 text-slate-600 hover:text-brand-700 hover:bg-brand-50 rounded-xl">
@@ -191,13 +200,32 @@
         <a href="https://nexo.serviciosgrupoada.es" class="px-1 sm:px-2 py-2 text-sm font-semibold text-slate-600 hover:text-brand-700 hover:bg-slate-100 rounded-xl transition-colors">Nexo</a>
       </div>
     </div>
+    <div class="max-w-7xl mx-auto border-t border-slate-100">
+      <div role="group" aria-label="Ámbito de publicaciones" class="w-1/2 mx-auto flex">
+        <button id="scope-community" type="button" aria-pressed="true" onclick="setFeedScope('community')" class="flex-1 min-w-0 py-2 text-xs sm:text-sm font-semibold border-b-2 border-brand-600 text-brand-700">Tu comunidad</button>
+        <button id="scope-public" type="button" aria-pressed="false" onclick="setFeedScope('public')" class="flex-1 min-w-0 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500">Público</button>
+      </div>
+    </div>
   </header>
+
+  <dialog id="share-app-dialog" aria-labelledby="share-app-title">
+    <div class="bg-white p-5 sm:p-6">
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="document.getElementById('share-app-dialog').close()" aria-label="Volver" class="p-2 -ml-2 rounded-xl hover:bg-slate-100"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+        <h2 id="share-app-title" class="text-lg font-bold text-slate-900">Compartir El Rellano</h2>
+      </div>
+      <p class="mt-2 text-sm text-slate-600">El selector de aplicaciones no está disponible. Copia el mensaje para compartirlo.</p>
+      <textarea id="share-app-message" readonly aria-label="Mensaje para compartir" rows="4" class="mt-3 w-full p-3 border border-slate-200 rounded-xl text-sm"></textarea>
+      <button type="button" onclick="copyAppShare()" class="mt-3 px-4 py-2 bg-brand-600 text-white font-semibold text-sm rounded-xl">Copiar mensaje</button>
+      <p id="share-app-status" role="status" class="mt-2 text-sm text-slate-600"></p>
+    </div>
+  </dialog>
 
   <dialog id="shopping-dialog" aria-labelledby="shopping-title">
     <div class="bg-white p-5 sm:p-6">
       <div class="flex items-center justify-between gap-3">
         <h2 id="shopping-title" class="text-lg font-bold text-slate-900">Compras en Amazon</h2>
-        <button type="button" onclick="document.getElementById('shopping-dialog').close()" aria-label="Cerrar" class="p-2 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button type="button" onclick="closeAmazonShopping()" aria-label="Cerrar" class="p-2 rounded-xl hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <p class="mt-2 text-sm text-slate-600">Ejemplos de búsquedas en Amazon. Los artículos y precios se consultan en Amazon.</p>
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
@@ -464,7 +492,7 @@
 
         <!-- ==================== VISTA 1: INICIO (MURO + HISTORIAS) ==================== -->
         <div id="view-inicio" class="space-y-3">
-          
+          <div id="feed-community-content" class="space-y-3">
           <!-- Caja "Publica a tu comunidad" -->
           <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
             <div class="flex items-center gap-3">
@@ -547,6 +575,11 @@
           <div id="storage-wall" class="space-y-4"></div>
           <div id="posts-feed" class="space-y-4">
             <!-- Renderizado por JS -->
+          </div>
+          </div>
+          <div id="feed-public-content" hidden class="hidden bg-white rounded-2xl p-6 text-center border border-slate-200/70" role="status">
+            <p class="text-sm font-semibold text-slate-700">Todavía no hay publicaciones de grupos disponibles.</p>
+            <p class="mt-2 text-sm text-slate-500">Las publicaciones de tus grupos aparecerán aquí cuando estén disponibles.</p>
           </div>
         </div>
 
@@ -734,6 +767,37 @@
               <button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar cambios</button>
             </form>
             <button id="profile-logout" type="button" onclick="logoutUser()" class="mt-4 text-sm font-semibold text-coral-500">Cerrar sesión</button>
+          </section>
+          <section data-settings-section data-settings-keywords="dirección domicilio comunidad invitación administrador votación" class="bg-white rounded-2xl p-5 border border-slate-200/70">
+            <h3 class="text-lg font-bold text-slate-900">Dirección y comunidad</h3>
+            <p class="mt-1 text-xs text-slate-500">Indica la dirección del edificio. Para una comunidad existente necesitarás su invitación.</p>
+            <form id="residence-form" onsubmit="saveResidence(event)" class="space-y-3 mt-4">
+              <label class="block text-sm font-semibold">Calle y número
+                <input id="residence-street" required maxlength="150" autocomplete="address-line1" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
+              </label>
+              <label class="block text-sm font-semibold">Localidad
+                <input id="residence-city" required maxlength="100" autocomplete="address-level2" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
+              </label>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="block text-sm font-semibold">Código postal
+                  <input id="residence-postal" required maxlength="20" autocomplete="postal-code" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
+                </label>
+                <label class="block text-sm font-semibold">País
+                  <input id="residence-country" required maxlength="100" autocomplete="country-name" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
+                </label>
+              </div>
+              <button type="button" id="residence-check" onclick="checkResidence()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl">Comprobar dirección</button>
+              <div id="residence-join" class="hidden">
+                <label class="block text-sm font-semibold">Código de invitación
+                  <input id="residence-invitation" maxlength="64" autocomplete="off" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
+                </label>
+                <p class="mt-1 text-xs text-slate-500">No lo necesitas si ya perteneces a esta comunidad.</p>
+              </div>
+              <button id="residence-submit" type="submit" disabled class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar dirección</button>
+              <p id="residence-status" role="status" aria-live="polite" class="text-sm text-slate-600"></p>
+            </form>
+            <div id="residence-details" class="mt-4 space-y-3"></div>
+            <div id="residence-election" class="mt-4 space-y-3"></div>
           </section>
           <section data-settings-section data-settings-keywords="bloqueados bloqueo privacidad seguridad" class="bg-white rounded-2xl p-5 border border-slate-200/70">
             <h3 class="text-lg font-bold text-slate-900">Usuarios bloqueados</h3>
@@ -969,7 +1033,7 @@
 
   <!-- ==================== MODAL 1: INICIAR SESIÓN / CREAR CUENTA ==================== -->
   <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in relative">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 shadow-2xl animate-fade-in relative">
       <div class="flex items-center gap-2.5 mb-4">
         <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white">
           <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1011,6 +1075,23 @@
               <input type="text" id="auth-piso" maxlength="20" placeholder="Ej. 3ºB" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
             </div>
           </div>
+          <div class="space-y-2">
+              <label class="block text-xs font-semibold">Calle y número
+                <input id="auth-street" maxlength="150" autocomplete="address-line1" class="block w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal" />
+              </label>
+              <label class="block text-xs font-semibold">Localidad
+                <input id="auth-city" maxlength="100" autocomplete="address-level2" class="block w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal" />
+              </label>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="block text-xs font-semibold">Código postal
+                  <input id="auth-postal" maxlength="20" autocomplete="postal-code" class="block w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal" />
+                </label>
+                <label class="block text-xs font-semibold">País
+                  <input id="auth-country" maxlength="100" autocomplete="country-name" class="block w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal" />
+                </label>
+              </div>
+              <p class="text-xs text-slate-500">Tras confirmar tu cuenta, completa el acceso a tu comunidad en Ajustes.</p>
+          </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
@@ -1033,14 +1114,26 @@
   </div>
 
   <div id="google-profile-modal" role="dialog" aria-modal="true" aria-labelledby="google-profile-heading" class="hidden fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4">
-    <form onsubmit="completeGoogleProfile(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3">
+    <form onsubmit="completeGoogleProfile(event)" class="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 shadow-2xl space-y-3">
       <h2 id="google-profile-heading" class="text-lg font-bold text-slate-900">Completa tu perfil</h2>
-      <p class="text-sm text-slate-600">Indica tu portal y piso para terminar el registro con Google.</p>
+      <p class="text-sm text-slate-600">Indica tu portal, piso y dirección para terminar el registro con Google.</p>
       <label class="block text-sm font-semibold">Portal
         <input id="google-portal" required maxlength="20" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
       </label>
       <label class="block text-sm font-semibold">Piso
         <input id="google-piso" required maxlength="20" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
+      </label>
+      <label class="block text-sm font-semibold">Calle y número
+        <input id="google-street" required maxlength="150" autocomplete="address-line1" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
+      </label>
+      <label class="block text-sm font-semibold">Localidad
+        <input id="google-city" required maxlength="100" autocomplete="address-level2" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
+      </label>
+      <label class="block text-sm font-semibold">Código postal
+        <input id="google-postal" required maxlength="20" autocomplete="postal-code" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
+      </label>
+      <label class="block text-sm font-semibold">País
+        <input id="google-country" required maxlength="100" autocomplete="country-name" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
       </label>
       <p id="google-profile-error" role="alert" class="text-sm text-coral-500"></p>
       <button id="google-profile-submit" type="submit" class="w-full py-2.5 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar y continuar</button>
@@ -1126,2064 +1219,25 @@
 
   <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="i18n.js?v=9"></script>
-  <script>
-    // Estado inicial de la aplicación
-    const state = {
-      currentUser: {
-        id: '',
-        name: '',
-        portal: '',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-        isLoggedIn: false,
-        bio: ''
-      },
-      activeTab: 'inicio',
-      searchQuery: '',
-      composerImage: '',
-      composerColor: '',
-      notificationsEnabled: true,
-      notifications: [],
-      stories: [
-        {
-          id: 's1',
-          name: 'Elena M.',
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-          time: 'Hace 20 min',
-          image: 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=600&q=80',
-          caption: '☀️ ¡Menuda mañana soleada tenemos hoy en los jardines del Rellano!',
-          seen: false
-        },
-        {
-          id: 's2',
-          name: 'Pablo R.',
-          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
-          time: 'Hace 45 min',
-          image: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=600&q=80',
-          caption: '🎸 Preparando las clases de guitarra de esta tarde. ¡Queda un hueco libre!',
-          seen: false
-        },
-        {
-          id: 's3',
-          name: 'Sra. Carmen',
-          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
-          time: 'Hace 1 h',
-          image: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=600&q=80',
-          caption: '📚 Ya tenemos las mesas montadas en el parque para el mercadillo de libros.',
-          seen: false
-        },
-        {
-          id: 's4',
-          name: 'Jorge T.',
-          avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80',
-          time: 'Hace 2 h',
-          image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=600&q=80',
-          caption: '🔧 Revisando las luces del portal 2, ya funciona todo perfectamente.',
-          seen: false
-        },
-        {
-          id: 's5',
-          name: 'Marta L.',
-          avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=150&q=80',
-          time: 'Hace 3 h',
-          image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=600&q=80',
-          caption: '🧺 Puestos listos para el mercadillo artesanal de este sábado.',
-          seen: true
-        }
-      ],
-      posts: [
-        {
-          id: 'p1',
-          author: 'Sra. Carmen G.',
-          role: 'Portal 1 · 1ºB',
-          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
-          time: '13 min',
-          category: 'Evento',
-          content: '¡Hoy en el parque: mercadillo de libros! Hemos traído novelas, cuentos infantiles y libros de cocina para intercambiar o llevarse a precios simbólicos. ¡Pasaos a saludar!',
-          images: [
-            'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=500&q=80',
-            'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=500&q=80',
-            'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=500&q=80'
-          ],
-          likes: 24,
-          likedByMe: false,
-          likedNames: 'Sofía L., Diego V.',
-          comments: [
-            { author: 'Sofía L.', text: '¡Qué maravilla Carmen! Bajo en 10 minutos con los peques.' },
-            { author: 'Diego V.', text: 'Yo llevo dos cajas de novelas policíacas que ya me he leído.' }
-          ]
-        },
-        {
-          id: 'p2',
-          author: 'Diego P.',
-          role: 'Portal 3 · 4ºA',
-          avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80',
-          time: '48 min',
-          category: 'Aviso',
-          content: 'Recordad vecinos que mañana martes de 9:30 a 12:30 cortan el agua en los portales 2 y 3 por la revisión anual de contadores. Avisad a los mayores del bloque por si acaso.',
-          images: [],
-          likes: 18,
-          likedByMe: true,
-          likedNames: 'Tú, Laura S.',
-          comments: [
-            { author: 'Laura S.', text: '¡Mil gracias por avisar Diego! No había visto el cartel del ascensor.' }
-          ]
-        },
-        {
-          id: 'p3',
-          author: 'Javier Ortega',
-          role: 'Portal 2 · 2ºC',
-          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80',
-          time: '2 h',
-          category: 'Recomendación',
-          content: 'Acabo de contratar un servicio de puesta a punto de terraza y jardinería desde la sección de Anuncios de VeciNexo y ha quedado impecable. ¡Muy recomendable tenerlo integrado para el barrio!',
-          images: [
-            'https://images.unsplash.com/photo-1558904541-efa843a96f01?auto=format&fit=crop&w=800&q=80'
-          ],
-          likes: 31,
-          likedByMe: false,
-          likedNames: 'Marta L., Carlos M.',
-          comments: []
-        }
-      ],
-      ads: [
-        {
-          id: 'ad1',
-          title: 'Profesor de Guitarra',
-          provider: 'Profesional de ejemplo',
-          price: '20€/hr',
-          category: 'clases',
-          desc: 'Clases particulares de guitarra española y acústica para todos los niveles, a domicilio o en mi estudio del portal 2.',
-          image: 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-          id: 'ad2',
-          title: 'Canguro disponible',
-          provider: 'Profesional de ejemplo',
-          price: '12€/hr',
-          category: 'cuidado',
-          desc: 'Estudiante de Educación Infantil con referencias en la comunidad. Disponible tardes y fines de semana.',
-          image: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-          id: 'ad3',
-          title: 'Jardinería',
-          provider: 'Profesional de ejemplo',
-          price: '25€/hr',
-          category: 'hogar',
-          desc: 'Ejemplo de servicio de mantenimiento de jardines y terrazas.',
-          image: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-          id: 'ad4',
-          title: 'Manitas y Bricolaje',
-          provider: 'Profesional de ejemplo',
-          price: '18€/hr',
-          category: 'hogar',
-          desc: 'Montaje de muebles, colgar cuadros, ajuste de persianas y pequeñas reparaciones del hogar.',
-          image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=300&q=80'
-        }
-      ],
-      neighbors: [],
-      chats: [],
-      activeChatId: null,
-      chatFilter: '',
-      chatTab: 'all',
-      chatMsgFilter: '',
-      chatSearchOpen: false
-    };
-
-    // ==================== RENDERIZADO PRINCIPAL ====================
-    function escapeHtml(value) {
-      return String(value).replace(/[&<>"']/g, char => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      })[char]);
-    }
-
-    function renderAll() {
-      renderAuthHeader();
-      renderStories();
-      renderPosts();
-      if (typeof renderStorageWall === 'function') renderStorageWall();
-      renderAds();
-      if (typeof renderSocial === 'function') renderSocial();
-      renderChats();
-      renderCommunity();
-      renderNotifications();
-      lucide.createIcons();
-    }
-
-    // 1. Cabecera y estado de sesión
-    function renderAuthHeader() {
-      const desktopArea = document.getElementById('desktop-auth-area');
-      const composerAvatar = document.getElementById('composer-avatar');
-
-      if (state.currentUser.isLoggedIn) {
-        composerAvatar.src = state.currentUser.avatar;
-        desktopArea.innerHTML = `
-          <div class="flex items-center gap-3">
-            <button onclick="switchTab('ajustes')" class="flex items-center gap-2.5 bg-slate-100/80 hover:bg-slate-200/70 pl-2 pr-3.5 py-1.5 rounded-xl transition-colors">
-              <img src="${state.currentUser.avatar}" alt="${escapeHtml(state.currentUser.name)}" class="w-7 h-7 rounded-full object-cover border border-brand-500" />
-              <div class="text-left leading-tight">
-                <p translate="no" class="text-xs font-bold text-slate-800">${escapeHtml(state.currentUser.name)}</p>
-                <p class="text-[10px] text-slate-500">${escapeHtml(state.currentUser.portal)}</p>
-              </div>
-            </button>
-          </div>
-        `;
-      } else {
-        desktopArea.replaceChildren();
-      }
-    }
-
-    // 2. Historias de Vecinos
-    function renderStories() {
-      const container = document.getElementById('stories-container');
-      let html = `
-        <button onclick="openCreateStoryModal()" class="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer">
-          <div class="w-16 h-16 rounded-full border-2 border-dashed border-brand-500 bg-brand-50/70 group-hover:bg-brand-100/70 flex items-center justify-center transition-colors relative">
-            <div class="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform">
-              <i data-lucide="plus" class="w-5 h-5"></i>
-            </div>
-          </div>
-          <span class="text-xs font-semibold text-brand-700">Tu Historia</span>
-        </button>
-      `;
-
-      state.stories.forEach(story => {
-        html += `
-          <button onclick="openStoryViewer('${story.id}')" class="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer">
-            <div class="w-16 h-16 rounded-full ${story.seen ? 'story-ring-seen' : 'story-ring'} transition-transform group-hover:scale-105">
-              <img src="${story.avatar}" alt="${escapeHtml(story.name)}" class="w-full h-full rounded-full object-cover border-2 border-white" />
-            </div>
-            <span class="text-xs font-medium text-slate-700 max-w-[68px] truncate">${escapeHtml(story.name)}</span>
-          </button>
-        `;
-      });
-
-      container.innerHTML = html;
-    }
-
-    // 3. Muro de Publicaciones
-    function renderPosts() {
-      const feed = document.getElementById('posts-feed');
-      const query = state.searchQuery.toLowerCase().trim();
-
-      const filteredPosts = state.posts.filter(p => 
-        !query || 
-        p.content.toLowerCase().includes(query) || 
-        p.author.toLowerCase().includes(query) ||
-        p.category.toLowerCase().includes(query)
-      );
-
-      if (filteredPosts.length === 0) {
-        feed.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/70">
-            <p class="text-sm font-semibold text-slate-700">No se encontraron publicaciones para "${state.searchQuery}"</p>
-            <button onclick="clearSearch()" class="mt-2 text-xs font-semibold text-brand-600 hover:underline">Limpiar búsqueda</button>
-          </div>
-        `;
-        return;
-      }
-
-      const categoryColors = {
-        'Evento': 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
-        'Aviso': 'bg-amber-50 text-amber-700 border-amber-200/60',
-        'Recomendación': 'bg-sky-50 text-sky-700 border-sky-200/60',
-        'Petición': 'bg-rose-50 text-rose-700 border-rose-200/60'
-      };
-
-      feed.innerHTML = filteredPosts.map((post, index) => {
-        let imagesHtml = '';
-        if (!post.textOnImage && post.images && post.images.length > 0) {
-          if (post.images.length === 1) {
-            imagesHtml = `
-              <div class="mt-3 rounded-xl overflow-hidden border border-slate-100">
-                <img src="${post.images[0]}" alt="Foto publicación" class="w-full h-60 object-cover" />
-              </div>
-            `;
-          } else {
-            imagesHtml = `
-              <div class="mt-3 grid grid-cols-3 gap-2 rounded-xl overflow-hidden">
-                ${post.images.map(img => `
-                  <img src="${img}" alt="Galería vecinal" class="w-full h-28 sm:h-36 object-cover rounded-lg hover:opacity-95 transition-opacity" />
-                `).join('')}
-              </div>
-            `;
-          }
-        }
-
-        const badgeClass = categoryColors[post.category] || 'bg-slate-100 text-slate-700';
-        const safeContent = escapeHtml(post.content);
-        const postContent = post.textOnImage || post.backgroundColor
-          ? `<div class="mt-3 relative min-h-[15rem] rounded-xl overflow-hidden flex items-center justify-center p-6" style="background-color:${post.backgroundColor || '#334155'}">
-               ${post.textOnImage ? `<img src="${post.images[0]}" alt="Foto de la publicación" class="absolute inset-0 w-full h-full object-cover" /><div class="absolute inset-0 bg-black/50"></div>` : ''}
-               <p translate="no" class="relative text-white text-center text-lg font-semibold leading-relaxed whitespace-pre-wrap break-words max-w-full">${safeContent}</p>
-             </div>`
-          : `<p translate="no" class="mt-3 text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">${safeContent}</p>`;
-
-        return `
-          <article class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/70 animate-fade-in">
-            <!-- Cabecera del Post -->
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-3">
-                <img src="${post.avatar}" alt="${escapeHtml(post.author)}" class="w-10 h-10 rounded-full object-cover border border-slate-200" />
-                <div>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h3 translate="no" class="text-sm font-bold text-slate-900">${escapeHtml(post.author)}</h3>
-                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}">${post.category}</span>
-                  </div>
-                  <div class="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
-                    <span>${post.time}</span>
-                    <span>·</span>
-                    <span>${escapeHtml(post.role)}</span>
-                    <span>·</span>
-                    <i data-lucide="globe" class="w-3 h-3"></i>
-                  </div>
-                </div>
-              </div>
-              <button onclick="showToast('Opciones de publicación: Guardar o Reportar')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                <i data-lucide="more-horizontal" class="w-5 h-5"></i>
-              </button>
-            </div>
-
-            <!-- Texto del Post -->
-            ${postContent}
-
-            <!-- Galería de Imágenes -->
-            ${imagesHtml}
-
-            <!-- Contador de Reacciones y Comentarios -->
-            <div class="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <div class="flex items-center gap-1.5">
-                <span class="inline-flex -space-x-1">
-                  <span class="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center ring-2 ring-white">
-                    <i data-lucide="thumbs-up" class="w-2.5 h-2.5"></i>
-                  </span>
-                  <span class="w-5 h-5 rounded-full bg-coral-500 text-white flex items-center justify-center ring-2 ring-white">
-                    <i data-lucide="heart" class="w-2.5 h-2.5"></i>
-                  </span>
-                </span>
-                <span class="font-medium text-slate-600">${post.likes}</span>
-                <span class="hidden sm:inline text-slate-400">· ${post.likedNames}</span>
-              </div>
-              <button onclick="toggleComments('${post.id}')" class="hover:underline text-slate-500">
-                ${post.comments.length} ${post.comments.length === 1 ? 'comentario' : 'comentarios'}
-              </button>
-            </div>
-
-            <!-- Botones de Acción -->
-            <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-3 gap-1">
-              <button onclick="toggleLike('${post.id}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${post.likedByMe ? 'text-brand-600 bg-brand-50/70' : 'text-slate-600 hover:bg-slate-50'}">
-                <i data-lucide="thumbs-up" class="w-4 h-4 ${post.likedByMe ? 'fill-brand-600' : ''}"></i>
-                <span>Me gusta</span>
-              </button>
-              <button onclick="focusCommentInput('${post.id}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
-                <i data-lucide="message-circle" class="w-4 h-4"></i>
-                <span>Comentar</span>
-              </button>
-              <button onclick="sharePost('${post.id}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
-                <i data-lucide="share-2" class="w-4 h-4"></i>
-                <span>Compartir</span>
-              </button>
-            </div>
-
-            <!-- Sección de Comentarios -->
-            <div id="comments-box-${post.id}" class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
-              ${post.comments.map(c => `
-                <div class="bg-slate-50 rounded-xl px-3 py-2 text-xs">
-                  <span translate="no" class="font-bold text-slate-800">${escapeHtml(c.author)}: </span>
-                  <span translate="no" class="text-slate-600">${escapeHtml(c.text)}</span>
-                </div>
-              `).join('')}
-              <form onsubmit="addComment(event, '${post.id}')" class="flex items-center gap-2 pt-1">
-                <input 
-                  type="text" 
-                  id="comment-input-${post.id}"
-                  placeholder="Escribe un comentario..." 
-                  class="flex-1 bg-slate-100 focus:bg-white border border-transparent focus:border-brand-500 rounded-xl px-3 py-2 text-xs outline-none transition-all"
-                />
-                <button type="submit" class="text-xs font-semibold text-brand-600 hover:text-brand-700 px-3 py-2 rounded-xl hover:bg-brand-50 transition-colors">
-                  Enviar
-                </button>
-              </form>
-            </div>
-          </article>
-          ${(index + 1) % 3 === 0 ? `<section class="sponsored-section bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70" aria-label="Patrocinios">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 class="text-base font-bold text-slate-900">Patrocinios</h2>
-              <button type="button" data-ad-publish onclick="openAdPublish()" class="text-xs font-semibold text-brand-700 hover:underline">Publica tu negocio aquí</button>
-            </div>
-            <div class="sponsor-carousel relative">
-              <button type="button" onclick="scrollSponsors(this, -1)" aria-label="Patrocinios anteriores" class="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-slate-200">‹</button>
-              <div class="sponsor-items flex gap-3 overflow-x-auto no-scrollbar scroll-smooth pb-1" onclick="openAdFromEvent(event)"></div>
-              <button type="button" onclick="scrollSponsors(this, 1)" aria-label="Patrocinios siguientes" class="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-slate-200">›</button>
-            </div>
-          </section>` : ''}
-        `;
-      }).join('');
-      if (typeof renderSponsoredSections === 'function') {
-        renderSponsoredSections();
-      } else {
-        feed.querySelectorAll('[data-ad-publish]').forEach(button => { button.disabled = true; });
-        feed.querySelectorAll('.sponsor-items').forEach(carousel => { carousel.textContent = 'No se pudo cargar la publicidad. Recarga la página.'; });
-      }
-    }
-
-    // 4. Anuncios Locales (Columna derecha escritorio + Carrusel móvil + Vista completa)
-    const DEMO_ADS = [
-      { title: 'Sabores de tu barrio', desc: 'Una panadería de ejemplo con pan artesano, bollería y encargos para toda la comunidad.', links: [['Visitar web', 'https://example.com/panaderia'], ['Llamar', 'tel:+34900000001']] },
-      { title: 'Muévete cada día', desc: 'Un gimnasio de ejemplo con clases dirigidas y una semana de prueba para vecinos.', links: [['Ver clases', 'https://example.com/gimnasio'], ['Escribir', 'mailto:gimnasio@example.com']] },
-      { title: 'Ideas para tu hogar', desc: 'Una tienda de ejemplo con decoración, pequeño mobiliario y ofertas de temporada.', links: [['Ver tienda', 'https://example.com/tienda']] },
-      { title: 'Un respiro verde', desc: 'Un vivero de ejemplo con plantas de interior, macetas y asesoramiento para tu terraza.', links: [['Visitar web', 'https://example.com/vivero'], ['Llamar', 'tel:+34900000004']] }
-    ];
-    const adsScroll = { pos: 0, hover: false, last: 0, speed: 36 };
-
-    function adsViewport() { return document.getElementById('demo-ads-viewport'); }
-
-    function tickDemoAds(now) {
-      const viewport = adsViewport();
-      const half = viewport.scrollWidth / 2;
-      const dt = Math.min(now - adsScroll.last, 100) / 1000;
-      adsScroll.last = now;
-      if (Math.abs(viewport.scrollLeft - adsScroll.pos) > 3) adsScroll.pos = viewport.scrollLeft;
-      if (!adsScroll.hover && !document.getElementById('ad-dialog').open && !document.getElementById('ad-publish-dialog').open && half > 0) {
-        adsScroll.pos += adsScroll.speed * dt;
-        if (adsScroll.pos >= half) adsScroll.pos -= half;
-        viewport.scrollLeft = adsScroll.pos;
-      }
-      requestAnimationFrame(tickDemoAds);
-    }
-
-    function scrollServices(direction) {
-      const carousel = document.getElementById('mobile-ads-carousel');
-      carousel.scrollBy({ left: direction * carousel.clientWidth * 0.8, behavior: 'smooth' });
-    }
-
-    function scrollSponsors(button, direction) {
-      const carousel = button.closest('.sponsor-carousel').querySelector('.sponsor-items');
-      carousel.scrollBy({ left: direction * carousel.clientWidth * 0.8, behavior: 'smooth' });
-    }
-
-    function openAdFromEvent(event) {
-      const paidCard = event.target.closest('[data-paid-ad]');
-      if (paidCard) {
-        openPaidAd(paidCard.dataset.paidAd);
-        return;
-      }
-      const card = event.target.closest('[data-ad]');
-      if (!card) return;
-      const ad = DEMO_ADS[Number(card.dataset.ad)];
-      document.getElementById('ad-dialog-label').textContent = 'Publicidad demo';
-      document.getElementById('ad-dialog-title').removeAttribute('translate');
-      document.getElementById('ad-dialog-desc').removeAttribute('translate');
-      document.getElementById('ad-dialog-image').classList.add('hidden');
-      document.getElementById('ad-dialog-title').textContent = ad.title;
-      document.getElementById('ad-dialog-desc').textContent = ad.desc;
-      const links = document.getElementById('ad-dialog-links');
-      links.replaceChildren(...ad.links.map(([label, href]) => {
-        const a = document.createElement('a');
-        a.href = href;
-        a.textContent = label;
-        if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
-        a.className = 'px-4 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl';
-        return a;
-      }));
-      document.getElementById('ad-dialog').showModal();
-    }
-
-    function renderAds() {
-      const desktopList = document.getElementById('desktop-ads-list');
-      const mobileCarousel = document.getElementById('mobile-ads-carousel');
-      const fullGrid = document.getElementById('full-ads-grid');
-      const query = state.searchQuery.toLowerCase().trim();
-
-      const filteredAds = state.ads.filter(ad =>
-        !query ||
-        ad.title.toLowerCase().includes(query) ||
-        ad.provider.toLowerCase().includes(query) ||
-        ad.desc.toLowerCase().includes(query)
-      );
-
-      // Escritorio Lateral
-      desktopList.innerHTML = filteredAds.slice(0, 3).map(ad => `
-        <div class="group flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-brand-200 bg-slate-50/50 hover:bg-brand-50/40 transition-all">
-          <img src="${ad.image}" alt="${escapeHtml(ad.title)}" class="w-14 h-14 rounded-xl object-cover shrink-0" />
-          <div class="min-w-0 flex-1">
-            <div class="flex items-start justify-between gap-1">
-              <h4 class="text-xs font-bold text-slate-900 truncate group-hover:text-brand-700">${escapeHtml(ad.title)}</h4>
-              <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0"></i>
-            </div>
-            <p class="text-[11px] text-slate-500 truncate">${escapeHtml(ad.provider)}</p>
-            <div class="flex items-center justify-between mt-1">
-              <span class="text-xs font-extrabold text-brand-700">${escapeHtml(ad.price)}</span>
-              <button type="button" onclick="contactAd('${ad.id}')" aria-label="Contactar: ${escapeHtml(ad.title)}" class="text-[10px] font-semibold text-brand-600 hover:underline">Pedir →</button>
-            </div>
-          </div>
-        </div>
-      `).join('');
-
-      // Móvil Carrusel Horizontal
-      mobileCarousel.innerHTML = filteredAds.map(ad => `
-        <div class="w-36 shrink-0 rounded-xl border border-slate-200/80 bg-slate-50/60 overflow-hidden flex flex-col justify-between">
-          <div>
-            <div class="relative h-20">
-              <img src="${ad.image}" alt="${escapeHtml(ad.title)}" class="w-full h-full object-cover" />
-              <span class="absolute top-1.5 right-1.5 bg-white/90 backdrop-blur-xs text-[10px] font-bold text-brand-700 px-1.5 py-0.5 rounded-md shadow-2xs">
-                ${escapeHtml(ad.price)}
-              </span>
-            </div>
-            <div class="p-2.5">
-              <h4 class="text-xs font-bold text-slate-900 line-clamp-1">${escapeHtml(ad.title)}</h4>
-              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(ad.provider)}</p>
-            </div>
-          </div>
-          <div class="px-2.5 pb-2">
-            <button type="button" onclick="contactAd('${ad.id}')" aria-label="Contactar: ${escapeHtml(ad.title)}" class="block w-full text-center text-[10px] font-semibold bg-brand-600 text-white py-1 rounded-lg">Contactar</button>
-          </div>
-        </div>
-      `).join('');
-
-      // Vista Completa de Anuncios
-      fullGrid.innerHTML = renderServiceCards(filteredAds);
-      document.getElementById('nexo-services-list').innerHTML = renderServiceCards(state.ads);
-    }
-
-    function renderServiceCards(ads) {
-      return ads.map(ad => `
-        <div class="rounded-2xl border border-slate-200/80 p-4 flex flex-col justify-between hover:shadow-sm transition-shadow bg-slate-50/30">
-          <div>
-            <div class="flex items-center gap-3">
-              <img src="${ad.image}" alt="${escapeHtml(ad.title)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
-              <div>
-                <span class="inline-block text-[11px] font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full mb-1">${escapeHtml(ad.price)}</span>
-                <h3 class="text-sm font-bold text-slate-900">${escapeHtml(ad.title)}</h3>
-                <p class="text-xs text-slate-500">Ofrecido por <strong class="text-slate-700">${escapeHtml(ad.provider)}</strong></p>
-              </div>
-            </div>
-            <p class="mt-3 text-xs text-slate-600 leading-relaxed">${escapeHtml(ad.desc)}</p>
-          </div>
-          <button onclick="contactAd('${ad.id}')" class="mt-4 w-full py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5">
-            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Solicitar servicio / Contactar
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function toggleNexoFilters() {
-      const filters = document.getElementById('nexo-filters');
-      const opening = filters.classList.contains('hidden');
-      filters.classList.toggle('hidden', !opening);
-      filters.classList.toggle('grid', opening);
-      document.getElementById('nexo-filter-toggle').setAttribute('aria-expanded', String(opening));
-    }
-
-    // 5. Directorio de vecinos y amistades: ver community.js
-
-
-    // 6. Mensajes / Chat Vecinal
-    function chatLastMessage(chat) {
-      return chat.messages.reduce((latest, message) => {
-        if (!latest) return message;
-        const latestTimestamp = Number.isFinite(latest.timestamp) ? latest.timestamp : -Infinity;
-        const messageTimestamp = Number.isFinite(message.timestamp) ? message.timestamp : -Infinity;
-        return messageTimestamp >= latestTimestamp ? message : latest;
-      }, null);
-    }
-
-    function formatChatListTime(timestamp) {
-      if (!Number.isFinite(timestamp)) return '';
-      const date = new Date(timestamp);
-      const now = new Date();
-      if (date.toDateString() === now.toDateString()) {
-        return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      }
-      const yesterday = new Date(now);
-      yesterday.setDate(now.getDate() - 1);
-      if (date.toDateString() === yesterday.toDateString()) return 'Ayer';
-      return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
-    }
-
-    function filterChats(value) {
-      state.chatFilter = value;
-      renderChatList();
-      lucide.createIcons();
-    }
-
-    function showChatList() {
-      cancelVoiceNote();
-      state.activeChatId = null;
-      renderChats();
-      lucide.createIcons();
-    }
-
-    function renderChatList() {
-      const chatList = document.getElementById('chat-list');
-      const query = (state.chatFilter || '').trim().toLowerCase();
-      const totalUnread = state.chats.filter(chat => chat.unread > 0).length;
-      document.getElementById('chat-filters').innerHTML = [
-        ['all', 'Todos'],
-        ['unread', totalUnread ? `No leídos ${totalUnread}` : 'No leídos'],
-        ['groups', 'Grupos']
-      ].map(([key, label]) => `<button type="button" onclick="setChatTab('${key}')" aria-pressed="${state.chatTab === key}" class="shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium border ${state.chatTab === key ? 'bg-brand-100 text-brand-700 border-brand-100' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${escapeHtml(label)}</button>`).join('');
-      const rows = state.chats
-        .map(chat => {
-          const latestMessage = chatLastMessage(chat);
-          const previewText = !latestMessage ? '' : latestMessage.type === 'voice' ? '🎤 Nota de voz'
-            : latestMessage.type === 'image' ? '📷 Foto'
-            : latestMessage.type === 'file' ? `📄 ${latestMessage.name}`
-            : latestMessage.text;
-          const preview = !latestMessage
-            ? 'Sin mensajes todavía'
-            : latestMessage.type === 'system'
-              ? latestMessage.text
-              : `${chat.isGroup || latestMessage.from === 'me' ? (latestMessage.from === 'me' ? 'Tú' : latestMessage.sender || chat.name) + ': ' : ''}${previewText}`;
-          return { chat, preview, timestamp: latestMessage && Number.isFinite(latestMessage.timestamp) ? latestMessage.timestamp : 0, fallbackTime: latestMessage?.time || '' };
-        })
-        .filter(row => state.chatTab === 'unread' ? row.chat.unread > 0 : state.chatTab === 'groups' ? row.chat.isGroup : true)
-        .filter(row => !query || `${row.chat.name} ${row.preview}`.toLowerCase().includes(query))
-        .sort((a, b) => b.timestamp - a.timestamp);
-
-      if (!rows.length) {
-        chatList.innerHTML = '<p class="p-8 text-center text-sm text-slate-500">No se encontraron grupos ni contactos.</p>';
-        return;
-      }
-      chatList.innerHTML = rows.map(({ chat: c, preview, timestamp, fallbackTime }) => `
-        <button type="button" onclick="selectChat('${c.id}')" class="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50">
-          ${c.isGroup
-            ? '<div class="w-12 h-12 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center shrink-0"><i data-lucide="users" class="w-6 h-6"></i></div>'
-            : `<div class="relative shrink-0">
-                <img src="${escapeHtml(c.avatar)}" alt="" class="w-12 h-12 rounded-full object-cover" />
-                ${c.online ? '<span class="w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white absolute bottom-0 right-0"></span>' : ''}
-              </div>`}
-          <div class="min-w-0 flex-1">
-            <div class="flex items-baseline justify-between gap-2">
-              <p translate="no" class="text-[15px] ${c.unread > 0 ? 'font-extrabold' : 'font-bold'} text-slate-900 truncate">${escapeHtml(c.name)}</p>
-              <span class="text-[11px] shrink-0 ${c.unread > 0 ? 'text-brand-600 font-semibold' : 'text-slate-400'}">${escapeHtml(timestamp ? formatChatListTime(timestamp) : fallbackTime)}</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <p translate="no" class="text-[13px] truncate ${c.unread > 0 ? 'text-slate-800 font-medium' : 'text-slate-500'}">${escapeHtml(preview)}</p>
-              <span class="flex items-center gap-1.5 shrink-0">
-                ${c.muted ? '<i data-lucide="bell-off" class="w-3.5 h-3.5 text-slate-400"></i>' : ''}
-                ${c.unread > 0 ? `<span class="min-w-5 h-5 px-1.5 rounded-full bg-brand-600 text-white text-[11px] font-bold flex items-center justify-center" aria-label="${c.unread} sin leer">${c.unread}</span>` : ''}
-              </span>
-            </div>
-          </div>
-        </button>
-      `).join('');
-    }
-
-    function setChatTab(tab) {
-      state.chatTab = tab;
-      renderChatList();
-      lucide.createIcons();
-    }
-
-    function markAllChatsRead() {
-      state.chats.forEach(chat => { chat.unread = 0; });
-      closeChatMenus();
-      renderChatList();
-      lucide.createIcons();
-      showToast('Todos los chats marcados como leídos');
-    }
-
-    function closeChatMenus() {
-      document.querySelectorAll('.chat-menu').forEach(menu => menu.classList.add('hidden'));
-    }
-
-    function toggleChatMenu(id, event) {
-      event?.stopPropagation();
-      const menu = document.getElementById(id);
-      const wasHidden = menu.classList.contains('hidden');
-      closeChatMenus();
-      menu.classList.toggle('hidden', !wasHidden);
-    }
-
-    document.addEventListener('click', event => {
-      if (!event.target.closest('.chat-menu')) closeChatMenus();
-    });
-
-    function renderChats() {
-      const chatHeader = document.getElementById('chat-header');
-      const chatMessages = document.getElementById('chat-messages');
-      const activeChat = state.chats.find(c => c.id === state.activeChatId);
-      if (activeChat) activeChat.unread = 0;
-
-      renderChatList();
-      document.getElementById('chat-list-panel').classList.toggle('hidden', !!activeChat);
-      const conversation = document.getElementById('chat-conversation-panel');
-      conversation.classList.toggle('hidden', !activeChat);
-      conversation.classList.toggle('flex', !!activeChat);
-      if (!activeChat) return;
-
-      chatHeader.innerHTML = `
-        <div class="flex items-center gap-1 min-w-0 flex-1">
-          <button type="button" onclick="showChatList()" aria-label="Volver a chats" class="w-9 h-10 shrink-0 flex items-center justify-center rounded-full hover:bg-white/10">
-            <i data-lucide="arrow-left" class="w-5 h-5"></i>
-          </button>
-          <button type="button" onclick="openChatInfo()" aria-label="Información de ${escapeHtml(activeChat.name)}" class="flex items-center gap-1 min-w-0 text-left">
-            ${activeChat.isGroup
-              ? '<div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0"><i data-lucide="users" class="w-5 h-5"></i></div>'
-              : `<img src="${escapeHtml(activeChat.avatar)}" alt="" class="w-10 h-10 rounded-full object-cover shrink-0" />`}
-            <div class="min-w-0 ml-1.5">
-              <h4 translate="no" class="text-sm font-bold truncate">${escapeHtml(activeChat.name)}</h4>
-              <p class="text-[11px] text-white/80 truncate">${activeChat.isGroup
-                ? escapeHtml(activeChat.participants.join(', '))
-                : (activeChat.online ? 'en línea' : escapeHtml(activeChat.portal))}</p>
-            </div>
-          </button>
-        </div>
-        <div class="relative flex items-center shrink-0">
-          <button type="button" onclick="startCall(true)" aria-label="Videollamada" class="w-9 h-10 flex items-center justify-center rounded-full hover:bg-white/10"><i data-lucide="video" class="w-5 h-5"></i></button>
-          <button type="button" onclick="startCall(false)" aria-label="Llamada" class="w-9 h-10 flex items-center justify-center rounded-full hover:bg-white/10"><i data-lucide="phone" class="w-5 h-5"></i></button>
-          <button type="button" onclick="toggleChatMenu('chat-menu', event)" aria-label="Más opciones" aria-haspopup="menu" class="w-9 h-10 flex items-center justify-center rounded-full hover:bg-white/10"><i data-lucide="more-vertical" class="w-5 h-5"></i></button>
-          <div id="chat-menu" role="menu" class="chat-menu hidden absolute right-0 top-full mt-1 z-20 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1 text-sm text-slate-800">
-            <button type="button" role="menuitem" onclick="openChatInfo()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">${activeChat.isGroup ? 'Info. del grupo' : 'Ver contacto'}</button>
-            <button type="button" role="menuitem" onclick="toggleChatSearch(true)" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Buscar</button>
-            <button type="button" role="menuitem" onclick="toggleChatMute()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">${activeChat.muted ? 'Activar notificaciones' : 'Silenciar notificaciones'}</button>
-            <button type="button" role="menuitem" onclick="clearActiveChat()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Vaciar chat</button>
-            <button type="button" role="menuitem" onclick="deleteActiveChat()" class="w-full text-left px-4 py-2.5 text-rose-600 hover:bg-slate-50">${activeChat.isGroup ? 'Salir del grupo' : 'Eliminar chat'}</button>
-          </div>
-        </div>
-      `;
-
-      const messageQuery = state.chatMsgFilter.trim().toLowerCase();
-      const orderedMessages = activeChat.messages
-        .map((message, index) => ({ ...message, originalIndex: index }))
-        .filter(message => !messageQuery || `${message.text || ''} ${message.name || ''}`.toLowerCase().includes(messageQuery))
-        .sort((a, b) => {
-          if (Number.isFinite(a.timestamp) && Number.isFinite(b.timestamp)) {
-            return a.timestamp - b.timestamp || a.originalIndex - b.originalIndex;
-          }
-          return a.originalIndex - b.originalIndex;
-        });
-      if (messageQuery && !orderedMessages.length) {
-        chatMessages.innerHTML = '<p class="p-8 text-center text-sm text-slate-500">No hay mensajes que coincidan.</p>';
-        updateComposerButtons();
-        return;
-      }
-      const participantColors = [
-        { name: 'text-violet-700', bubble: 'bg-violet-50 border-violet-100' },
-        { name: 'text-amber-700', bubble: 'bg-amber-50 border-amber-100' },
-        { name: 'text-sky-700', bubble: 'bg-sky-50 border-sky-100' },
-        { name: 'text-rose-700', bubble: 'bg-rose-50 border-rose-100' },
-        { name: 'text-emerald-700', bubble: 'bg-emerald-50 border-emerald-100' }
-      ];
-      let previousDay = '';
-      chatMessages.innerHTML = orderedMessages.map(m => {
-        if (m.type === 'system') {
-          return `<div class="flex justify-center py-1"><span class="px-3 py-1 rounded-full bg-white/90 text-[11px] text-slate-500 shadow-sm text-center">${escapeHtml(m.text)}</span></div>`;
-        }
-        const isMine = m.from === 'me';
-        const senderName = isMine ? state.currentUser.name : (m.sender || activeChat.name);
-        const participantIndex = activeChat.participants?.indexOf(senderName) ?? -1;
-        const colorIndex = participantIndex >= 0
-          ? participantIndex % participantColors.length
-          : Array.from(senderName).reduce((total, char) => total + char.charCodeAt(0), 0) % participantColors.length;
-        const participantColor = participantColors[colorIndex];
-        const sentDate = Number.isFinite(m.timestamp) ? new Date(m.timestamp) : null;
-        const dayKey = sentDate ? sentDate.toDateString() : '';
-        let dayDivider = '';
-        if (sentDate && dayKey !== previousDay) {
-          const label = dayKey === new Date().toDateString()
-            ? 'Hoy'
-            : sentDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
-          dayDivider = `<div class="flex justify-center py-1"><span class="px-3 py-1 rounded-full bg-white/90 text-[10px] font-medium text-slate-500 shadow-sm">${escapeHtml(label)}</span></div>`;
-          previousDay = dayKey;
-        }
-        const time = sentDate
-          ? sentDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-          : (m.time || '');
-        const bubbleColor = isMine
-          ? 'bg-brand-600 border-brand-600 text-white'
-          : `${activeChat.isGroup ? participantColor.bubble : 'bg-white border-slate-200'} text-slate-800`;
-        const timeColor = isMine ? 'text-white' : 'text-slate-400';
-        const body = m.type === 'community-document'
-          ? `<button type="button" data-community-document="${escapeHtml(m.documentId)}" class="mt-1 flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2 text-left"><i data-lucide="file-text" class="w-5 h-5 shrink-0"></i><span translate="no" class="text-sm font-medium break-words">${escapeHtml(m.text)}</span></button>`
-          : m.type === 'voice'
-          ? `<div class="mt-1 flex items-center gap-2"><i data-lucide="mic" class="w-4 h-4 shrink-0"></i><audio controls preload="metadata" src="${escapeHtml(m.audioUrl)}" aria-label="Nota de voz de ${escapeHtml(senderName)}" class="h-9 w-full min-w-0"></audio></div><p class="mt-0.5 text-[11px] opacity-80">Nota de voz · ${escapeHtml(formatVoiceDuration(m.duration))}</p>`
-          : m.type === 'image'
-            ? `<img src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || 'Imagen')}" class="mt-1 rounded-xl max-h-64 w-full object-cover" />`
-            : m.type === 'file'
-              ? `<div class="mt-1 flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2"><i data-lucide="file-text" class="w-5 h-5 shrink-0"></i><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(m.name)}</p><p class="text-[11px] opacity-80">${escapeHtml(m.size || '')}</p></div></div>`
-              : `<p translate="no" class="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed">${escapeHtml(m.text)}</p>`;
-        return `
-          ${dayDivider}
-          <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
-            <article class="max-w-[88%] sm:max-w-[75%] min-w-[35%] ${m.type === 'voice' ? 'w-[88%] sm:w-80' : ''} rounded-2xl border px-3.5 py-2 shadow-sm ${bubbleColor} ${isMine ? 'rounded-br-md' : 'rounded-bl-md'}">
-              <p translate="no" class="text-[11px] font-bold ${isMine ? 'text-white' : activeChat.isGroup ? participantColor.name : 'text-brand-700'}">${escapeHtml(senderName)}</p>
-              ${body}
-              <time ${sentDate ? `datetime="${sentDate.toISOString()}"` : ''} class="mt-1 block text-right text-[10px] ${timeColor}">${escapeHtml(time)}${isMine ? ' ✓✓' : ''}</time>
-            </article>
-          </div>
-        `;
-      }).join('');
-      chatMessages.querySelectorAll('[data-community-document]').forEach(button => {
-        button.addEventListener('click', () => openCommunityChatDocument(button.dataset.communityDocument));
-      });
-      const chatInput = document.getElementById('chat-input');
-      chatInput.placeholder = activeChat.isGroup ? 'Escribe un mensaje al grupo...' : 'Escribe un mensaje...';
-      chatInput.setAttribute('aria-label', activeChat.isGroup ? 'Escribe un mensaje al grupo vecinal' : 'Escribe un mensaje');
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-      updateComposerButtons();
-    }
-
-    function updateComposerButtons() {
-      const recording = !!voiceNote.recorder;
-      const hasText = document.getElementById('chat-input').value.trim().length > 0;
-      document.getElementById('chat-send-btn').classList.toggle('hidden', recording || !hasText);
-      document.getElementById('voice-btn').classList.toggle('hidden', !recording && hasText);
-      document.getElementById('chat-camera-btn').classList.toggle('hidden', hasText);
-    }
-
-    const CHAT_EMOJIS = ['😀','😂','😊','😍','😘','😎','🤔','😢','😡','👍','👎','🙏','👏','🎉','❤️','🔥','💪','🙌','👋','🤝','🏠','🔑','🚗','🐶','🌞','☕','🍕','🎸'];
-
-    function toggleEmojiPanel(event) {
-      const panel = document.getElementById('emoji-panel');
-      if (!panel.children.length) {
-        panel.innerHTML = CHAT_EMOJIS.map(e => `<button type="button" class="w-9 h-9 text-xl rounded-lg hover:bg-slate-100" onclick="addChatEmoji('${e}', event)">${e}</button>`).join('');
-      }
-      toggleChatMenu('emoji-panel', event);
-    }
-
-    function addChatEmoji(emoji, event) {
-      event.stopPropagation();
-      const input = document.getElementById('chat-input');
-      input.value += emoji;
-      input.focus();
-      updateComposerButtons();
-    }
-
-    function activeChatObj() {
-      return state.chats.find(c => c.id === state.activeChatId);
-    }
-
-    function sendOwnMessage(chat, extra) {
-      if (chat.remoteId) {
-        if (extra.text && !extra.type) sendDirectMessage(chat, extra.text);
-        else showToast('Los mensajes reales solo admiten texto por ahora');
-        return;
-      }
-      chat.messages.push({ from: 'me', sender: state.currentUser.name, timestamp: Date.now(), ...extra });
-      renderChats();
-      lucide.createIcons();
-      simulateNeighborReply(chat, state.currentUser.id);
-    }
-
-    function pickChatFile(kind) {
-      closeChatMenus();
-      if (!requireDemoLogin()) return;
-      const input = document.getElementById('chat-file-input');
-      input.accept = kind === 'gallery' ? 'image/*,video/*' : '*/*';
-      input.dataset.kind = kind;
-      input.click();
-    }
-
-    function handleChatFile(input, kind) {
-      const file = input.files[0];
-      const chat = activeChatObj();
-      input.value = '';
-      if (!file || !chat || !requireDemoLogin()) return;
-      if (file.type.startsWith('image/')) {
-        sendOwnMessage(chat, { type: 'image', url: URL.createObjectURL(file), name: file.name });
-      } else {
-        const size = file.size > 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB';
-        sendOwnMessage(chat, { type: 'file', name: file.name, size });
-      }
-    }
-
-    function shareChatLocation() {
-      closeChatMenus();
-      const chat = activeChatObj();
-      if (chat && requireDemoLogin()) sendOwnMessage(chat, { text: '📍 Ubicación compartida: Portal de la comunidad' });
-    }
-
-    function shareChatContact() {
-      closeChatMenus();
-      const chat = activeChatObj();
-      if (chat && requireDemoLogin()) {
-        const n = state.neighbors[0];
-        if (!n) {
-          showToast('Aún no tienes amigos para compartir');
-          return;
-        }
-        sendOwnMessage(chat, { text: `👤 Contacto: ${n.name}` });
-      }
-    }
-
-    function toggleChatSearch(open) {
-      closeChatMenus();
-      state.chatSearchOpen = open;
-      const bar = document.getElementById('chat-msg-search-bar');
-      bar.classList.toggle('hidden', !open);
-      bar.classList.toggle('flex', open);
-      const input = document.getElementById('chat-msg-search');
-      if (open) input.focus();
-      else { input.value = ''; state.chatMsgFilter = ''; renderChats(); lucide.createIcons(); }
-    }
-
-    function filterChatMessages(value) {
-      state.chatMsgFilter = value;
-      renderChats();
-      lucide.createIcons();
-    }
-
-    function toggleChatMute() {
-      const chat = activeChatObj();
-      closeChatMenus();
-      chat.muted = !chat.muted;
-      renderChats();
-      lucide.createIcons();
-      showToast(chat.muted ? 'Chat silenciado' : 'Notificaciones activadas');
-    }
-
-    function clearActiveChat() {
-      const chat = activeChatObj();
-      closeChatMenus();
-      if (!confirm('¿Vaciar este chat?')) return;
-      chat.messages = [];
-      renderChats();
-      lucide.createIcons();
-    }
-
-    function deleteActiveChat() {
-      const chat = activeChatObj();
-      closeChatMenus();
-      if (!confirm(chat.isGroup ? `¿Salir del grupo “${chat.name}”?` : '¿Eliminar este chat?')) return;
-      state.chats = state.chats.filter(c => c !== chat);
-      showChatList();
-    }
-
-    function openChatInfo() {
-      const chat = activeChatObj();
-      closeChatMenus();
-      document.getElementById('chat-info-body').innerHTML = chat.isGroup
-        ? `<p class="font-bold text-slate-900">${escapeHtml(chat.name)}</p><p class="text-xs text-slate-500 mb-3">Grupo · ${chat.participants.length} participantes</p><ul class="space-y-1 text-sm text-slate-700">${chat.participants.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`
-        : `<div class="flex items-center gap-3"><img src="${escapeHtml(chat.avatar)}" alt="" class="w-14 h-14 rounded-full object-cover" /><div><p class="font-bold text-slate-900">${escapeHtml(chat.name)}</p><p class="text-xs text-slate-500">${escapeHtml(chat.portal || '')}</p></div></div>`;
-      if (chat.remoteId && typeof moderationMenu === 'function') {
-        const menu = moderationMenu('profile', chat.remoteId, chat.remoteId);
-        if (menu) document.getElementById('chat-info-body').append(menu);
-      }
-      document.getElementById('chat-info-dialog').showModal();
-    }
-
-    const call = { timer: null, seconds: 0, connected: false, video: false, chat: null, muted: false };
-
-    function startCall(video) {
-      if (!requireDemoLogin()) return;
-      const chat = activeChatObj();
-      closeChatMenus();
-      Object.assign(call, { seconds: 0, connected: false, video, chat, muted: false });
-      document.getElementById('call-avatar').src = chat.avatar || '';
-      document.getElementById('call-avatar').classList.toggle('hidden', !chat.avatar);
-      document.getElementById('call-name').textContent = chat.name;
-      document.getElementById('call-status').textContent = video ? 'Videollamada…' : 'Llamando…';
-      document.getElementById('call-mute-btn').setAttribute('aria-pressed', 'false');
-      document.getElementById('call-dialog').showModal();
-      clearInterval(call.timer);
-      call.timer = setTimeout(() => {
-        call.connected = true;
-        call.timer = setInterval(() => {
-          call.seconds++;
-          document.getElementById('call-status').textContent = formatVoiceDuration(call.seconds);
-        }, 1000);
-        document.getElementById('call-status').textContent = '0:00';
-      }, 2000);
-    }
-
-    function toggleCallMute() {
-      call.muted = !call.muted;
-      document.getElementById('call-mute-btn').setAttribute('aria-pressed', String(call.muted));
-      showToast(call.muted ? 'Micrófono silenciado' : 'Micrófono activado');
-    }
-
-    function endCall() {
-      const dialog = document.getElementById('call-dialog');
-      if (dialog.open) dialog.close();
-    }
-
-    document.getElementById('call-dialog').addEventListener('close', () => {
-      clearTimeout(call.timer);
-      clearInterval(call.timer);
-      const chat = call.chat;
-      if (!chat) return;
-      call.chat = null;
-      const kind = call.video ? 'Videollamada' : 'Llamada de voz';
-      chat.messages.push({
-        type: 'system',
-        text: call.connected ? `📞 ${kind} · ${formatVoiceDuration(call.seconds)}` : `📞 ${kind} cancelada`,
-        timestamp: Date.now()
-      });
-      if (state.activeChatId === chat.id) { renderChats(); lucide.createIcons(); }
-    });
-
-    // ==================== INTERACCIONES Y EVENTOS ====================
-
-    function requireDemoLogin() {
-      if (state.currentUser.isLoggedIn) return true;
-      openAuthModal('login');
-      showToast('Inicia sesión para continuar en la demostración');
-      return false;
-    }
-
-    function renderCommunity() {
-      if (typeof refreshCommunity === 'function') refreshCommunity();
-    }
-
-    function renderNotifications() {
-      const list = document.getElementById('notifications-list');
-      list.replaceChildren();
-      document.getElementById('notification-badge').classList.toggle('hidden', !state.notifications.some(item => !item.read));
-      if (!state.notifications.length) {
-        list.textContent = 'No hay notificaciones.';
-        list.className = 'space-y-2 mt-4 text-sm text-slate-500';
-        return;
-      }
-      list.className = 'space-y-2 mt-4';
-      state.notifications.forEach(item => {
-        const row = document.createElement('p');
-        row.className = `p-3 rounded-xl text-sm ${item.read ? 'bg-slate-50 text-slate-600' : 'bg-brand-50 text-brand-800 font-semibold'}`;
-        if (item.storageItem) {
-          const label = document.createElement('span');
-          label.textContent = item.storageItem.kind === 'sale' ? 'Nueva venta' : 'Nuevo préstamo';
-          const detail = document.createElement('span');
-          detail.setAttribute('translate', 'no');
-          detail.textContent = `: ${item.storageItem.owner_name} — ${item.storageItem.title}`;
-          row.append(label, detail);
-        } else {
-          row.textContent = item.text;
-        }
-        list.append(row);
-      });
-    }
-
-    function addNotification(text) {
-      if (!state.notificationsEnabled) return;
-      state.notifications.unshift({ text, read: false });
-      renderNotifications();
-    }
-
-    function markNotificationsRead() {
-      state.notifications.forEach(item => { item.read = true; });
-      renderNotifications();
-    }
-
-    function renderProfile() {
-      const loggedIn = state.currentUser.isLoggedIn;
-      document.getElementById('profile-name').value = state.currentUser.name;
-      document.getElementById('profile-bio').value = state.currentUser.bio || '';
-      document.getElementById('profile-notifications').checked = state.notificationsEnabled;
-      document.querySelectorAll('#view-ajustes form input, #view-ajustes form textarea, #view-ajustes form button').forEach(element => { element.disabled = !loggedIn; });
-      document.getElementById('profile-login').classList.toggle('hidden', loggedIn);
-      document.getElementById('profile-logout').classList.toggle('hidden', !loggedIn);
-    }
-
-    function saveProfile(event) {
-      event.preventDefault();
-      if (!requireDemoLogin()) return;
-      const name = document.getElementById('profile-name').value.trim();
-      if (!name) {
-        showToast('Escribe un nombre para el perfil');
-        return;
-      }
-      state.currentUser.name = name;
-      state.currentUser.bio = document.getElementById('profile-bio').value.trim();
-      state.notificationsEnabled = document.getElementById('profile-notifications').checked;
-      renderAuthHeader();
-      if (typeof syncProfile === 'function') syncProfile();
-      lucide.createIcons();
-      showToast('Perfil actualizado en esta sesión');
-    }
-
-    function switchTab(tabName, keepChat = false) {
-      if (!state.currentUser.isLoggedIn) {
-        openAuthModal('login');
-        return;
-      }
-      state.activeTab = tabName;
-      ['inicio', 'social', 'comunidad', 'mensajes', 'anuncios', 'notificaciones', 'ajustes'].forEach(t => {
-        const el = document.getElementById(`view-${t}`);
-        if (el) el.classList.toggle('hidden', t !== tabName);
-      });
-
-      // Actualizar estado activo en navegación escritorio
-      document.querySelectorAll('.nav-item').forEach(btn => {
-        const isCurrent = btn.dataset.tab === tabName;
-        btn.className = isCurrent
-          ? 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-brand-50 text-brand-700'
-          : 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all';
-      });
-
-      // Actualizar estado activo en barra inferior móvil
-      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-        const isCurrent = btn.dataset.mobileTab === tabName;
-        btn.classList.toggle('text-brand-600', isCurrent);
-        btn.classList.toggle('font-semibold', isCurrent);
-        btn.classList.toggle('text-slate-500', !isCurrent);
-        btn.classList.toggle('font-medium', !isCurrent);
-        if (isCurrent) btn.setAttribute('aria-current', 'page');
-        else btn.removeAttribute('aria-current');
-      });
-
-      if (tabName !== 'mensajes') cancelVoiceNote();
-      if (tabName === 'mensajes') {
-        if (!keepChat) state.activeChatId = null;
-        renderChats();
-        lucide.createIcons();
-      }
-      if (tabName === 'comunidad') renderCommunity();
-      if (tabName === 'social' && typeof refreshSocial === 'function') refreshSocial();
-      document.querySelector('#app-shell > header').classList.toggle('hidden', tabName === 'social');
-      if (tabName === 'ajustes') renderProfile();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // Búsqueda en tiempo real
-    function handleSearch(val) {
-      state.searchQuery = val;
-      const clearBtn = document.getElementById('clear-search-btn');
-      if (clearBtn) clearBtn.classList.toggle('hidden', !val);
-      renderPosts();
-      if (typeof renderStorageWall === 'function') renderStorageWall();
-      renderAds();
-      lucide.createIcons();
-    }
-
-    function clearSearch() {
-      state.searchQuery = '';
-      document.getElementById('desktop-search').value = '';
-      document.getElementById('clear-search-btn').classList.add('hidden');
-      renderPosts();
-      if (typeof renderStorageWall === 'function') renderStorageWall();
-      renderAds();
-      lucide.createIcons();
-    }
-
-    // Publicar nuevo post
-    function toggleComposer() {
-      const panel = document.getElementById('composer-panel');
-      const opening = panel.classList.contains('hidden');
-      panel.classList.toggle('hidden', !opening);
-      document.getElementById('composer-toggle').setAttribute('aria-expanded', String(opening));
-      if (opening) document.getElementById('post-input').focus();
-    }
-
-    function updateComposerBackground() {
-      const input = document.getElementById('post-input');
-      const hasBackground = Boolean(state.composerImage || state.composerColor);
-      input.style.backgroundColor = state.composerColor || '';
-      input.style.backgroundImage = state.composerImage
-        ? `linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.5)), url("${state.composerImage}")`
-        : '';
-      input.style.backgroundSize = hasBackground ? 'cover' : '';
-      input.style.backgroundPosition = hasBackground ? 'center' : '';
-      input.classList.toggle('text-white', hasBackground);
-      input.classList.toggle('placeholder-white', hasBackground);
-      input.classList.toggle('text-center', hasBackground);
-      input.classList.toggle('min-h-[15rem]', hasBackground);
-      input.classList.toggle('text-slate-800', !hasBackground);
-      input.classList.toggle('placeholder-slate-400', !hasBackground);
-      document.querySelectorAll('#composer-colors button').forEach(button => {
-        const selected = !state.composerImage && button.dataset.color === state.composerColor;
-        button.setAttribute('aria-pressed', String(selected));
-        button.classList.toggle('ring-2', selected);
-        button.classList.toggle('ring-brand-600', selected);
-        button.classList.toggle('ring-offset-2', selected);
-      });
-      document.getElementById('remove-composer-image').classList.toggle('hidden', !state.composerImage);
-    }
-
-    function selectComposerImage(input) {
-      const file = input.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        input.value = '';
-        showToast('Selecciona un archivo de imagen válido');
-        return;
-      }
-      if (state.composerImage) URL.revokeObjectURL(state.composerImage);
-      state.composerImage = URL.createObjectURL(file);
-      state.composerColor = '';
-      updateComposerBackground();
-    }
-
-    function removeComposerImage() {
-      if (state.composerImage) URL.revokeObjectURL(state.composerImage);
-      state.composerImage = '';
-      document.getElementById('composer-file').value = '';
-      updateComposerBackground();
-    }
-
-    function selectComposerColor(color) {
-      removeComposerImage();
-      state.composerColor = color;
-      updateComposerBackground();
-    }
-
-    function publishPost() {
-      if (!state.currentUser.isLoggedIn) {
-        openAuthModal('login');
-        showToast('Inicia sesión para publicar en el muro');
-        return;
-      }
-      const input = document.getElementById('post-input');
-      const category = document.getElementById('post-category').value;
-      const text = input.value.trim();
-
-      if (!text && !state.composerImage) {
-        showToast('Escribe un mensaje antes de publicar');
-        return;
-      }
-
-      const newPost = {
-        id: 'p' + Date.now(),
-        author: state.currentUser.name,
-        role: state.currentUser.portal,
-        avatar: state.currentUser.avatar,
-        time: 'Ahora mismo',
-        category: category,
-        content: text,
-        images: state.composerImage ? [state.composerImage] : [],
-        textOnImage: Boolean(state.composerImage),
-        backgroundColor: state.composerColor,
-        likes: 1,
-        likedByMe: true,
-        likedNames: 'Tú',
-        comments: []
-      };
-
-      state.posts.unshift(newPost);
-      input.value = '';
-      state.composerImage = '';
-      removeComposerImage();
-      state.composerColor = '';
-      updateComposerBackground();
-      toggleComposer();
-      renderPosts();
-      lucide.createIcons();
-      showToast('¡Publicado en el muro de tu comunidad!');
-    }
-
-    // Likes y Comentarios
-    function toggleLike(postId) {
-      const post = state.posts.find(p => p.id === postId);
-      if (!post) return;
-      post.likedByMe = !post.likedByMe;
-      post.likes += post.likedByMe ? 1 : -1;
-      renderPosts();
-      lucide.createIcons();
-    }
-
-    function focusCommentInput(postId) {
-      const input = document.getElementById(`comment-input-${postId}`);
-      if (input) input.focus();
-    }
-
-    function addComment(e, postId) {
-      e.preventDefault();
-      const input = document.getElementById(`comment-input-${postId}`);
-      const text = input.value.trim();
-      if (!text) return;
-
-      const post = state.posts.find(p => p.id === postId);
-      if (post) {
-        post.comments.push({
-          author: state.currentUser.isLoggedIn ? state.currentUser.name : 'Vecino Invitado',
-          text
-        });
-        renderPosts();
-        lucide.createIcons();
-      }
-    }
-
-    function sharePost(postId) {
-      const post = state.posts.find(item => item.id === postId);
-      if (post) showToast(`Compartir publicación de ${post.author} (demostración)`);
-    }
-
-    // Historias
-    let storyTimer = null;
-    let storyDraftImage = '';
-    let storyDraftColor = '#0f766e';
-
-    function updateStoryPreview() {
-      const preview = document.getElementById('story-preview');
-      preview.style.backgroundColor = storyDraftColor || '#334155';
-      preview.style.backgroundImage = storyDraftImage
-        ? `linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,.4)), url("${storyDraftImage}")`
-        : '';
-      preview.style.backgroundSize = 'cover';
-      preview.style.backgroundPosition = 'center';
-      const caption = document.getElementById('story-preview-caption');
-      const text = document.getElementById('new-story-caption').value;
-      if (text) caption.setAttribute('translate', 'no');
-      else caption.removeAttribute('translate');
-      caption.textContent = text || 'Vista previa de tu historia';
-      document.querySelectorAll('#story-colors button').forEach(button => {
-        const selected = !storyDraftImage && button.dataset.color === storyDraftColor;
-        button.setAttribute('aria-pressed', String(selected));
-        button.classList.toggle('ring-2', selected);
-        button.classList.toggle('ring-brand-600', selected);
-        button.classList.toggle('ring-offset-2', selected);
-      });
-    }
-
-    function selectStoryImage(input) {
-      const file = input.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        input.value = '';
-        showToast('Selecciona un archivo de imagen válido');
-        return;
-      }
-      if (storyDraftImage) URL.revokeObjectURL(storyDraftImage);
-      storyDraftImage = URL.createObjectURL(file);
-      storyDraftColor = '';
-      updateStoryPreview();
-    }
-
-    function selectStoryColor(color) {
-      if (storyDraftImage) URL.revokeObjectURL(storyDraftImage);
-      storyDraftImage = '';
-      storyDraftColor = color;
-      document.getElementById('story-file').value = '';
-      updateStoryPreview();
-    }
-
-    function openStoryViewer(storyId) {
-      const story = state.stories.find(s => s.id === storyId);
-      if (!story) return;
-      story.seen = true;
-      renderStories();
-      lucide.createIcons();
-
-      document.getElementById('story-viewer-avatar').src = story.avatar;
-      document.getElementById('story-viewer-name').textContent = story.name;
-      document.getElementById('story-viewer-time').textContent = story.time;
-      const image = document.getElementById('story-viewer-img');
-      image.classList.toggle('hidden', !story.image);
-      if (story.image) image.src = story.image;
-      else image.removeAttribute('src');
-      document.getElementById('story-viewer-background').style.backgroundColor = story.backgroundColor || '#0f766e';
-      document.getElementById('story-viewer-caption').textContent = story.caption;
-
-      const modal = document.getElementById('story-viewer-modal');
-      const bar = document.getElementById('story-progress-bar');
-      modal.classList.remove('hidden');
-      bar.style.width = '0%';
-
-      clearInterval(storyTimer);
-      let progress = 0;
-      storyTimer = setInterval(() => {
-        progress += 2.5;
-        bar.style.width = `${progress}%`;
-        if (progress >= 100) {
-          closeStoryViewer();
-        }
-      }, 100);
-    }
-
-    function closeStoryViewer() {
-      clearInterval(storyTimer);
-      document.getElementById('story-viewer-modal').classList.add('hidden');
-    }
-
-    function openCreateStoryModal() {
-      document.getElementById('create-story-modal').classList.remove('hidden');
-    }
-
-    function closeCreateStoryModal() {
-      document.getElementById('create-story-modal').classList.add('hidden');
-    }
-
-    function handleCreateStory(e) {
-      e.preventDefault();
-      const caption = document.getElementById('new-story-caption').value.trim();
-      if (!caption) {
-        showToast('Escribe un texto para tu historia');
-        return;
-      }
-
-      state.stories.unshift({
-        id: 's' + Date.now(),
-        name: state.currentUser.name,
-        avatar: state.currentUser.avatar,
-        time: 'Ahora mismo',
-        image: storyDraftImage,
-        backgroundColor: storyDraftColor,
-        caption,
-        seen: false
-      });
-
-      document.getElementById('new-story-caption').value = '';
-      storyDraftImage = '';
-      storyDraftColor = '#0f766e';
-      document.getElementById('story-file').value = '';
-      updateStoryPreview();
-      closeCreateStoryModal();
-      renderStories();
-      lucide.createIcons();
-      showToast('Historia creada en esta demostración');
-    }
-
-    // Anuncios y Servicios
-    function contactAd(adId) {
-      const ad = state.ads.find(item => item.id === adId);
-      if (!ad) {
-        showToast('No se encuentra el anuncio');
-        return;
-      }
-      document.getElementById('nexo-contact-dialog').showModal();
-    }
-
-    // Chats
-    function selectChat(chatId) {
-      cancelVoiceNote();
-      closeChatMenus();
-      if (state.chatSearchOpen) toggleChatSearch(false);
-      state.activeChatId = chatId;
-      renderChats();
-      lucide.createIcons();
-      window.scrollTo({ top: 0 });
-    }
-
-    function formatVoiceDuration(seconds) {
-      const total = Math.max(0, Math.round(seconds || 0));
-      return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-    }
-
-    function openNewGroupDialog() {
-      if (!requireDemoLogin()) return;
-      const members = document.getElementById('new-group-members');
-      members.replaceChildren();
-      state.neighbors.forEach(neighbor => {
-        const label = document.createElement('label');
-        label.className = 'flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 text-sm text-slate-800 cursor-pointer';
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.value = neighbor.name;
-        checkbox.className = 'w-4 h-4 accent-teal-600';
-        const avatar = document.createElement('img');
-        avatar.src = neighbor.avatar;
-        avatar.alt = '';
-        avatar.className = 'w-8 h-8 rounded-full object-cover';
-        const text = document.createElement('span');
-        text.className = 'min-w-0 truncate';
-        text.textContent = neighbor.name;
-        label.append(checkbox, avatar, text);
-        members.append(label);
-      });
-      document.getElementById('new-group-name').value = '';
-      document.getElementById('new-group-error').classList.add('hidden');
-      document.getElementById('new-group-dialog').showModal();
-      document.getElementById('new-group-name').focus();
-    }
-
-    function createChatGroup(event) {
-      event.preventDefault();
-      const name = document.getElementById('new-group-name').value.trim();
-      const selected = Array.from(document.querySelectorAll('#new-group-members input:checked')).map(input => input.value);
-      const error = document.getElementById('new-group-error');
-      if (!name || !selected.length) {
-        error.textContent = !name ? 'Escribe un nombre para el grupo.' : 'Elige al menos un vecino para el grupo.';
-        error.classList.remove('hidden');
-        return;
-      }
-      if (state.chats.some(chat => chat.name.toLowerCase() === name.toLowerCase())) {
-        error.textContent = 'Ya existe un chat con ese nombre.';
-        error.classList.remove('hidden');
-        return;
-      }
-      cancelVoiceNote();
-      const chat = {
-        id: 'group-' + Date.now(),
-        name,
-        portal: 'Grupo vecinal',
-        isGroup: true,
-        participants: [...selected, state.currentUser.name],
-        messages: [
-          { type: 'system', text: `${state.currentUser.name} creó el grupo “${name}”`, timestamp: Date.now() }
-        ]
-      };
-      state.chats.unshift(chat);
-      state.activeChatId = chat.id;
-      document.getElementById('new-group-dialog').close();
-      renderChats();
-      lucide.createIcons();
-      document.getElementById('chat-input').focus();
-      showToast(`Grupo “${name}” creado`);
-    }
-
-    function openContactDialog() {
-      if (!requireDemoLogin()) return;
-      const search = document.getElementById('contact-search');
-      search.value = '';
-      renderContactList('');
-      document.getElementById('contact-dialog').showModal();
-      search.focus();
-    }
-
-    function renderContactList(query) {
-      const q = query.trim().toLowerCase();
-      const list = document.getElementById('contact-list');
-      const matches = state.neighbors.filter(n => n.name.toLowerCase().includes(q));
-      list.replaceChildren(...(matches.length ? matches.map(n => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'w-full flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 text-left';
-        const img = document.createElement('img');
-        img.src = n.avatar;
-        img.alt = '';
-        img.className = 'w-10 h-10 rounded-full object-cover';
-        const text = document.createElement('span');
-        text.className = 'min-w-0 text-sm text-slate-800';
-        text.textContent = n.name;
-        btn.append(img, text);
-        btn.onclick = () => {
-          document.getElementById('contact-dialog').close();
-          openDirectChat(n.remoteId, n.name);
-        };
-        return btn;
-      }) : [Object.assign(document.createElement('p'), { className: 'p-4 text-center text-sm text-slate-500', textContent: 'No se encontraron contactos.' })]));
-    }
-
-    function openChatWith(name, avatar, portal, prefillMessage = '') {
-      let chat = state.chats.find(c => c.name === name);
-      if (!chat) {
-        chat = {
-          id: 'c' + Date.now(),
-          name,
-          portal,
-          avatar,
-          online: true,
-          messages: [
-            { from: 'them', sender: name, text: `¡Hola! Soy ${name}. ¿En qué puedo ayudarte?`, timestamp: Date.now() }
-          ]
-        };
-        state.chats.unshift(chat);
-      }
-      state.activeChatId = chat.id;
-      switchTab('mensajes', true);
-      lucide.createIcons();
-      if (prefillMessage) {
-        document.getElementById('chat-input').value = prefillMessage;
-        document.getElementById('chat-input').focus();
-      }
-    }
-
-    function simulateNeighborReply(chat, senderId) {
-      setTimeout(() => {
-        chat.messages.push({
-          from: 'them',
-          sender: chat.isGroup
-            ? chat.participants.find(participant => participant !== state.currentUser.name) || 'Carmen G.'
-            : chat.name,
-          text: '¡Recibido vecino! Te contesto en un momento con todos los detalles.',
-          timestamp: Date.now()
-        });
-        if (state.activeTab !== 'mensajes' || state.activeChatId !== chat.id) chat.unread = (chat.unread || 0) + 1;
-        if (!chat.muted && state.currentUser.isLoggedIn && state.currentUser.id === senderId) {
-          addNotification(`Respuesta simulada de ${chat.name}.`);
-        }
-        if (state.activeTab === 'mensajes') {
-          renderChats();
-          lucide.createIcons();
-        }
-      }, 900);
-    }
-
-    function sendChatMessage(e) {
-      e.preventDefault();
-      if (!requireDemoLogin()) return;
-      const input = document.getElementById('chat-input');
-      const text = input.value.trim();
-      if (!text) return;
-
-      const chat = state.chats.find(c => c.id === state.activeChatId);
-      if (chat && chat.remoteId) {
-        sendDirectMessage(chat, text);
-        input.value = '';
-        return;
-      }
-      if (chat) {
-        chat.messages.push({ from: 'me', sender: state.currentUser.name, text, timestamp: Date.now() });
-        input.value = '';
-        renderChats();
-        lucide.createIcons();
-        simulateNeighborReply(chat, state.currentUser.id);
-      }
-    }
-
-    // Notas de voz
-    const voiceNote = { recorder: null, stream: null, chunks: [], startedAt: 0, timer: null, discard: false, chat: null };
-
-    function setRecordingUI(isRecording) {
-      document.getElementById('chat-input-wrap').classList.toggle('hidden', isRecording);
-      const recorder = document.getElementById('voice-recorder');
-      recorder.classList.toggle('hidden', !isRecording);
-      recorder.classList.toggle('flex', isRecording);
-      const button = document.getElementById('voice-btn');
-      button.setAttribute('aria-pressed', String(isRecording));
-      button.setAttribute('aria-label', isRecording ? 'Enviar nota de voz' : 'Grabar nota de voz');
-      button.className = 'w-11 h-11 shrink-0 flex items-center justify-center rounded-full transition-colors ' +
-        (isRecording ? 'bg-brand-600 hover:bg-brand-700 text-white' : 'bg-brand-100 hover:bg-brand-50 text-brand-700');
-      button.innerHTML = `<i data-lucide="${isRecording ? 'send' : 'mic'}" class="w-5 h-5"></i>`;
-      document.getElementById('voice-timer').textContent = '0:00';
-      updateComposerButtons();
-      lucide.createIcons();
-    }
-
-    function releaseVoiceResources() {
-      clearInterval(voiceNote.timer);
-      voiceNote.stream?.getTracks().forEach(track => track.stop());
-      voiceNote.recorder = null;
-      voiceNote.stream = null;
-      voiceNote.chat = null;
-    }
-
-    async function toggleVoiceRecording() {
-      if (voiceNote.recorder) {
-        voiceNote.discard = false;
-        voiceNote.recorder.stop();
-        return;
-      }
-      if (!requireDemoLogin()) return;
-      if (activeChatObj()?.remoteId) {
-        showToast('Los mensajes reales solo admiten texto por ahora');
-        return;
-      }
-      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-        showToast('Tu navegador no permite grabar notas de voz');
-        return;
-      }
-      let stream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      } catch (error) {
-        showToast('Permite el acceso al micrófono para grabar una nota de voz');
-        return;
-      }
-      const recorder = new MediaRecorder(stream);
-      Object.assign(voiceNote, { recorder, stream, chunks: [], startedAt: Date.now(), discard: false, chat: state.chats.find(c => c.id === state.activeChatId) });
-      recorder.addEventListener('dataavailable', event => { if (event.data.size) voiceNote.chunks.push(event.data); });
-      recorder.addEventListener('stop', () => {
-        const { chat, chunks, discard, startedAt } = voiceNote;
-        const duration = (Date.now() - startedAt) / 1000;
-        const mimeType = recorder.mimeType || 'audio/webm';
-        releaseVoiceResources();
-        setRecordingUI(false);
-        if (discard || !chat) return;
-        if (duration < 1 || !chunks.length) {
-          showToast('La nota de voz es demasiado corta');
-          return;
-        }
-        chat.messages.push({
-          from: 'me',
-          sender: state.currentUser.name,
-          type: 'voice',
-          audioUrl: URL.createObjectURL(new Blob(chunks, { type: mimeType })),
-          duration,
-          timestamp: Date.now()
-        });
-        if (state.activeChatId === chat.id) {
-          renderChats();
-          lucide.createIcons();
-        }
-        simulateNeighborReply(chat, state.currentUser.id);
-      });
-      recorder.start();
-      voiceNote.timer = setInterval(() => {
-        document.getElementById('voice-timer').textContent = formatVoiceDuration((Date.now() - voiceNote.startedAt) / 1000);
-      }, 250);
-      setRecordingUI(true);
-    }
-
-    function cancelVoiceNote() {
-      if (!voiceNote.recorder) return;
-      voiceNote.discard = true;
-      if (voiceNote.recorder.state !== 'inactive') voiceNote.recorder.stop();
-    }
-
-    // Autenticación / Modales
-    let authMode = 'login';
-    let authClient = null;
-    let authCheckVersion = 0;
-
-    function setAuthBusy(busy) {
-      ['tab-login-btn', 'tab-signup-btn', 'auth-submit-btn', 'auth-google-btn'].forEach(id => {
-        document.getElementById(id).disabled = busy;
-      });
-    }
-
-    function showAuthStatus(message) {
-      document.getElementById('auth-status').textContent = message;
-      document.getElementById('auth-error-detail').textContent = '';
-    }
-
-    function showSignedOut() {
-      const hadSession = state.currentUser.isLoggedIn;
-      authCheckVersion++;
-      state.currentUser.isLoggedIn = false;
-      document.getElementById('app-shell').hidden = true;
-      document.getElementById('app-shell').classList.add('hidden');
-      document.getElementById('auth-modal').classList.remove('hidden');
-      document.getElementById('google-profile-modal').classList.add('hidden');
-      document.getElementById('auth-pass').value = '';
-      setPasswordVisibility(false);
-      if (hadSession) window.location.reload();
-    }
-
-    async function verifySession() {
-      const version = ++authCheckVersion;
-      try {
-        const { data: sessionData, error: sessionError } = await authClient.auth.getSession();
-        if (version !== authCheckVersion) return;
-        if (sessionError) throw sessionError;
-        if (!sessionData.session) {
-          showSignedOut();
-          showAuthStatus('');
-          return;
-        }
-        const { data, error } = await authClient.auth.getUser();
-        if (version !== authCheckVersion) return;
-        if (error) throw error;
-        if (!data.user) throw new Error('Supabase no devolvió un usuario verificado.');
-        if (state.currentUser.isLoggedIn) {
-          if (state.currentUser.id !== data.user.id) window.location.reload();
-          return;
-        }
-        const metadata = data.user.user_metadata || {};
-        const isGoogle = data.user.app_metadata?.provider === 'google';
-        if (isGoogle && (!String(metadata.portal || '').trim() || !String(metadata.piso || '').trim())) {
-          document.getElementById('auth-modal').classList.add('hidden');
-          document.getElementById('google-profile-modal').classList.remove('hidden');
-          document.getElementById('google-portal').focus();
-          return;
-        }
-        const fullName = [metadata.full_name, metadata.nombre].find(value => typeof value === 'string' && value.trim())?.trim() || '';
-        const parts = fullName.match(/^(.*?)\s*\((.*?)\)\s*$/);
-        state.currentUser = {
-          id: data.user.id,
-          name: (parts ? parts[1] : fullName) || data.user.email || 'Vecino',
-          portal: parts ? parts[2] : (metadata.portal && metadata.piso ? `Portal ${metadata.portal}, ${metadata.piso}` : ''),
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-          isLoggedIn: true,
-          bio: ''
-        };
-        document.getElementById('auth-pass').value = '';
-        setPasswordVisibility(false);
-        document.getElementById('auth-modal').classList.add('hidden');
-        document.getElementById('google-profile-modal').classList.add('hidden');
-        document.getElementById('app-shell').hidden = false;
-        document.getElementById('app-shell').classList.remove('hidden');
-        renderAll();
-        if (typeof initSharedStorage === 'function') initSharedStorage();
-        if (typeof initCommunity === 'function') initCommunity();
-        if (typeof initPaidAds === 'function') initPaidAds();
-        if (state.activeTab === 'ajustes') renderProfile();
-      } catch (error) {
-        if (version !== authCheckVersion) return;
-        console.error('Error al comprobar la sesión:', error);
-        showSignedOut();
-        showAuthStatus('No se pudo verificar la sesión. Comprueba tu conexión e inicia sesión de nuevo.');
-      }
-    }
-
-    async function initAuth() {
-      if (!window.supabase) {
-        showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
-        return;
-      }
-      const callbackUrl = new URL(location.href);
-      const hashParams = new URLSearchParams(callbackUrl.hash.slice(1));
-      const confirmation = callbackUrl.searchParams.get('rellano_confirm') === 'signup' || hashParams.get('type') === 'signup';
-      const callbackError = hashParams.get('error') || callbackUrl.searchParams.get('error');
-      const code = callbackUrl.searchParams.get('code');
-      const accessToken = hashParams.get('access_token');
-      const refreshToken = hashParams.get('refresh_token');
-      let processingConfirmation = confirmation;
-      try {
-        authClient = window.supabase.createClient(
-          'https://mwppfinuptvtkrvdplqd.supabase.co',
-          'sb_publishable_csLcDhBt0KbvUwEtcn3i6A_P-EkTByY',
-          confirmation ? { auth: { detectSessionInUrl: false } } : undefined
-        );
-      } catch (error) {
-        console.error('Error al iniciar el servicio de autenticación:', error);
-        showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
-        return;
-      }
-      authClient.auth.onAuthStateChange(event => {
-        if (processingConfirmation) return;
-        if (event === 'SIGNED_OUT') {
-          showSignedOut();
-          showAuthStatus('');
-        } else if (event === 'SIGNED_IN') {
-          setTimeout(() => { verifySession(); }, 0);
-        }
-      });
-      if (confirmation) {
-        ['rellano_confirm', 'code', 'error', 'error_code', 'error_description'].forEach(key => callbackUrl.searchParams.delete(key));
-        if (hashParams.has('access_token') || hashParams.has('error') || hashParams.get('type') === 'signup') callbackUrl.hash = '';
-        history.replaceState(null, '', callbackUrl.pathname + callbackUrl.search + callbackUrl.hash);
-        try {
-          if (callbackError || (!code && !(accessToken && refreshToken && hashParams.get('type') === 'signup'))) {
-            throw new Error('Enlace de confirmación no válido o caducado');
-          }
-          const result = code
-            ? await authClient.auth.exchangeCodeForSession(code)
-            : await authClient.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-          if (result.error) throw result.error;
-          if (!result.data.session) throw new Error('La confirmación no devolvió una sesión');
-          const { data, error } = await authClient.auth.getUser();
-          if (error) throw error;
-          if (!data.user?.email_confirmed_at) throw new Error('El correo no está confirmado');
-          const { error: signOutError } = await authClient.auth.signOut({ scope: 'local' });
-          if (signOutError) throw signOutError;
-          showSignedOut();
-          setAuthMode('login');
-          showAuthStatus('Cuenta creada con éxito. Inicia sesión.');
-          document.getElementById('auth-email').focus();
-        } catch (error) {
-          console.error('Error al confirmar la cuenta:', error);
-          showSignedOut();
-          setAuthMode('login');
-          showAuthStatus('No se pudo completar la confirmación. Comprueba el enlace e inicia sesión o vuelve a intentarlo.');
-        } finally {
-          processingConfirmation = false;
-          setAuthBusy(false);
-        }
-        return;
-      }
-      await verifySession();
-      if (callbackError && !state.currentUser.isLoggedIn) {
-        showAuthStatus('No se pudo completar el acceso con Google. Vuelve a intentarlo.');
-        const url = new URL(location.href);
-        ['error', 'error_code', 'error_description'].forEach(key => url.searchParams.delete(key));
-        if (new URLSearchParams(url.hash.slice(1)).has('error')) url.hash = '';
-        history.replaceState(null, '', url.pathname + url.search + url.hash);
-      }
-      setAuthBusy(false);
-    }
-
-    async function signInWithGoogle() {
-      if (!authClient) {
-        showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
-        return;
-      }
-      setAuthBusy(true);
-      showAuthStatus('Conectando con Google…');
-      try {
-        const { error } = await authClient.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: location.origin + location.pathname }
-        });
-        if (error) throw error;
-      } catch (error) {
-        console.error('Error al acceder con Google:', error);
-        showAuthStatus('No se pudo completar el acceso con Google. Vuelve a intentarlo.');
-        setAuthBusy(false);
-      }
-    }
-
-    async function completeGoogleProfile(event) {
-      event.preventDefault();
-      const portal = document.getElementById('google-portal').value.trim();
-      const piso = document.getElementById('google-piso').value.trim();
-      const errorElement = document.getElementById('google-profile-error');
-      if (!portal || !piso) {
-        errorElement.textContent = 'Indica tu portal y piso.';
-        return;
-      }
-      const submit = document.getElementById('google-profile-submit');
-      const logout = document.getElementById('google-profile-logout');
-      submit.disabled = true;
-      logout.disabled = true;
-      errorElement.textContent = '';
-      try {
-        const { error } = await authClient.auth.updateUser({ data: { portal, piso, tipo_cuenta: 'vecino', origen: 'rellano' } });
-        if (error) throw error;
-        await verifySession();
-      } catch (error) {
-        console.error('Error al completar el perfil:', error);
-        errorElement.textContent = 'No se pudo guardar tu perfil. Vuelve a intentarlo.';
-      } finally {
-        submit.disabled = false;
-        logout.disabled = false;
-      }
-    }
-
-    async function logoutGoogleProfile() {
-      const button = document.getElementById('google-profile-logout');
-      button.disabled = true;
-      try {
-        const { error } = await authClient.auth.signOut();
-        if (error) throw error;
-        showSignedOut();
-      } catch (error) {
-        console.error('Error al cerrar sesión:', error);
-        document.getElementById('google-profile-error').textContent = 'No se pudo cerrar la sesión. Vuelve a intentarlo.';
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    function toggleDemoLoan(button) {
-      const loaned = button.getAttribute('aria-pressed') !== 'true';
-      button.setAttribute('aria-pressed', String(loaned));
-      button.textContent = loaned ? 'Marcar devuelto' : 'Marcar prestado';
-    }
-
-    function setPasswordVisibility(visible) {
-      const input = document.getElementById('auth-pass');
-      const button = document.getElementById('toggle-auth-password');
-      input.type = visible ? 'text' : 'password';
-      button.setAttribute('aria-pressed', String(visible));
-      button.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
-      button.innerHTML = `<i data-lucide="${visible ? 'eye-off' : 'eye'}" class="w-5 h-5"></i>`;
-      lucide.createIcons();
-    }
-
-    function toggleAuthPassword() {
-      setPasswordVisibility(document.getElementById('auth-pass').type === 'password');
-    }
-
-    function openAuthModal(mode = 'login') {
-      if (state.currentUser.isLoggedIn) return;
-      setAuthMode(mode);
-      document.getElementById('auth-modal').classList.remove('hidden');
-    }
-
-    function closeAuthModal() {
-      if (!state.currentUser.isLoggedIn) return;
-      document.getElementById('auth-modal').classList.add('hidden');
-      setPasswordVisibility(false);
-    }
-
-    function setAuthMode(mode) {
-      authMode = mode;
-      const isSignup = mode === 'signup';
-      setPasswordVisibility(false);
-      document.getElementById('auth-pass').autocomplete = isSignup ? 'new-password' : 'current-password';
-      document.getElementById('auth-name').required = isSignup;
-      document.getElementById('auth-portal').required = isSignup;
-      document.getElementById('auth-piso').required = isSignup;
-      showAuthStatus('');
-      document.getElementById('auth-modal-title').textContent = isSignup ? 'Crear Cuenta Vecinal' : 'Iniciar Sesión en El Rellano';
-      document.getElementById('signup-name-field').classList.toggle('hidden', !isSignup);
-      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Registrarme en el Rellano' : 'Entrar al Rellano';
-
-      document.getElementById('tab-login-btn').className = !isSignup
-        ? 'py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all'
-        : 'py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all';
-      document.getElementById('tab-signup-btn').className = isSignup
-        ? 'py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all'
-        : 'py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all';
-    }
-
-    async function handleAuthSubmit(e) {
-      e.preventDefault();
-      if (!authClient) {
-        showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
-        return;
-      }
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-pass').value;
-      const name = document.getElementById('auth-name').value.trim();
-      const portal = document.getElementById('auth-portal').value.trim();
-      const piso = document.getElementById('auth-piso').value.trim();
-      if (authMode === 'signup' && (!name || !portal || !piso)) {
-        showAuthStatus('Para registrarte como vecino indica tu nombre, portal y piso.');
-        return;
-      }
-      if (authMode === 'signup' && password.length < 8) {
-        showAuthStatus('La contraseña debe tener al menos 8 caracteres.');
-        return;
-      }
-      setAuthBusy(true);
-      showAuthStatus('Conectando…');
-      try {
-        // Rellano y Nexo comparten el mismo proyecto Supabase: una sola comprobación valida cuentas de ambos.
-        const result = authMode === 'signup'
-          ? await authClient.auth.signUp({
-            email,
-            password,
-            options: {
-              emailRedirectTo: new URL('?rellano_confirm=signup', location.origin + location.pathname).href,
-              data: { full_name: `${name} (Portal ${portal}, ${piso})`, tipo_cuenta: 'vecino', portal, piso, origen: 'rellano' }
-            }
-          })
-          : await authClient.auth.signInWithPassword({ email, password });
-        if (result.error) throw result.error;
-        if (authMode === 'signup' && result.data.user?.identities?.length === 0) {
-          showAuthStatus('Ya existe una cuenta con ese correo. Inicia sesión.');
-          return;
-        }
-        if (!result.data.session) {
-          showAuthStatus('Comprueba tu correo para confirmar la cuenta antes de iniciar sesión.');
-          return;
-        }
-        await verifySession();
-      } catch (error) {
-        console.error('Error de autenticación:', error);
-        showAuthStatus('No se pudo completar el acceso. Comprueba tus datos y vuelve a intentarlo.');
-        document.getElementById('auth-error-detail').textContent = error.message || '';
-      } finally {
-        setAuthBusy(false);
-      }
-    }
-
-    async function logoutUser() {
-      const button = document.getElementById('profile-logout');
-      button.disabled = true;
-      try {
-        const { error } = await authClient.auth.signOut();
-        if (error) throw error;
-        showSignedOut();
-      } catch (error) {
-        console.error('Error al cerrar sesión:', error);
-        showToast('No se pudo cerrar la sesión. Vuelve a intentarlo.');
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    // Toast helper
-    let toastTimeout = null;
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-message').textContent = msg;
-      toast.classList.remove('hidden');
-      toast.classList.add('flex');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toast.classList.add('hidden');
-        toast.classList.remove('flex');
-      }, 3200);
-    }
-
-    // Inicialización al cargar
-    window.addEventListener('DOMContentLoaded', () => {
-      const track = document.getElementById('demo-ads-track');
-      const duplicate = track.firstElementChild.cloneNode(true);
-      duplicate.setAttribute('aria-hidden', 'true');
-      track.append(duplicate);
-      const viewport = adsViewport();
-      viewport.addEventListener('pointerenter', e => { adsScroll.hover = e.pointerType === 'mouse'; });
-      viewport.addEventListener('pointerleave', () => { adsScroll.hover = false; });
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(tickDemoAds);
-      renderAll();
-      initLanguage();
-      initAuth();
-    });
-  </script>
-  <script src="storage.js?v=9" onerror="document.getElementById('storage-open').disabled = true; document.getElementById('storage-wall').textContent = 'No se pudo cargar el trastero. Recarga la página.'"></script>
-  <script src="community.js?v=9" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
+  <script src="src/core/i18n.js?v=1"></script>
+  <script src="src/core/app.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar la aplicación. Recarga la página.'"></script>
+  <script src="src/auth/authentication.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar la autenticación. Recarga la página.'"></script>
+  <script src="src/social/feed.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar el inicio. Recarga la página.'"></script>
+  <script src="src/monetization/amazon-shopping.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar compras. Recarga la página.'"></script>
+  <script src="src/monetization/nexo-services.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudieron cargar los servicios. Recarga la página.'"></script>
+  <script src="src/monetization/carousel.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar el carrusel. Recarga la página.'"></script>
+  <script src="src/messaging/chat-ui.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar la mensajería. Recarga la página.'"></script>
+  <script src="src/monetization/shared-storage.js?v=1" onerror="document.getElementById('storage-open').disabled = true; document.getElementById('storage-wall').textContent = 'No se pudo cargar el trastero. Recarga la página.'"></script>
+  <script src="src/social/community-state.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
+  <script src="src/social/social.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
+  <script src="src/messaging/direct-messages.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la mensajería. Recarga la página.'"></script>
+  <script src="src/community/board.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
+  <script src="src/community/residence.js?v=1" onerror="document.getElementById('residence-status').textContent = 'No se pudo cargar la gestión de comunidad. Recarga la página.'"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(error => console.error('Service worker no registrado:', error)));
     }
   </script>
-  <script src="ads.js?v=7" onerror="document.querySelectorAll('[data-ad-publish]').forEach(button => button.disabled = true); document.getElementById('ad-load-status').textContent = 'No se pudo cargar la publicidad. Recarga la página.'"></script>
+  <script src="src/monetization/business-ads.js?v=1" onerror="document.querySelectorAll('[data-ad-publish]').forEach(button => button.disabled = true); document.getElementById('ad-load-status').textContent = 'No se pudo cargar la publicidad. Recarga la página.'"></script>
 </body>
 </html>

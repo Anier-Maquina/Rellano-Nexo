@@ -1,6 +1,21 @@
 Rellano Nexo
 
-Abre `index.html` con `i18n.js` y `storage.js` en la misma carpeta. El acceso y el registro
+Al tocar el logo o el nombre se abre el selector nativo para compartir la app.
+Si el navegador no lo admite, se ofrece el mensaje y el enlace para copiarlos;
+el panel alternativo se puede cerrar con «Volver».
+
+La barra del inicio permite seleccionar «Tu comunidad» o «Público». El apartado
+«Público» está vacío porque aún no hay publicaciones asociadas a grupos. El
+filtro real por comunidad todavía no está implementado: el contenido existente
+puede ser global o de demostración y los botones no filtran las demás secciones.
+
+La página carga el script de Google AdSense al abrirse, también antes de iniciar
+sesión. Antes de publicar, revisa la configuración de privacidad y los requisitos
+de consentimiento aplicables; la aplicación todavía no incluye un gestor de
+consentimiento para publicidad.
+
+Sirve `index.html` junto con las carpetas `src/`, `img/` y `legal/`, el
+manifiesto y `sw.js`; por ejemplo, con `python -m http.server`. El acceso y el registro
 utilizan Supabase Auth con correo y contraseña o Google; se necesita conexión para
 verificar la sesión. La clave publicable identifica el proyecto y no debe
 sustituirse por una clave secreta o `service_role`. Para activar Google, crea
@@ -9,9 +24,122 @@ añade como URI de redirección autorizada la URL de callback indicada en el
 proveedor Google de Supabase. Introduce el ID y el secreto del cliente solo en
 la configuración del proveedor en Supabase, nunca en el código. Añade el origen
 de la aplicación en Google y sus URL de retorno exactas en Auth > URL
-Configuration de Supabase. Consulta la [guía de Supabase para Google](https://supabase.com/docs/guides/auth/social-login/auth-google).
-En el primer acceso con Google se solicita portal y piso; después se conserva
+Configuration de Supabase. El acceso con Google solicita el retorno exacto
+`https://rellano-nexo.netlify.app/`, también desde otros entornos. Añádelo a
+**Authentication > URL Configuration > Redirect URLs** en el proyecto compartido:
+si no está permitido, Supabase puede utilizar la URL predeterminada de Nexo. No
+cambies la Site URL compartida sin comprobar antes su efecto sobre Nexo. Consulta
+la [guía de Supabase para Google](https://supabase.com/docs/guides/auth/social-login/auth-google).
+En el primer acceso con Google se solicita portal, piso y dirección; después se conserva
 la sesión según la configuración de Supabase.
+
+## Arquitectura y trabajo en equipo
+
+La reorganización sigue estas fases:
+
+1. **Base y autenticación:** `src/core/app.js` mantiene el estado compartido,
+   navegación y arranque; `src/core/i18n.js` gestiona idiomas.
+   `src/auth/authentication.js` gestiona sesión, registro y perfil de Google;
+   sus puntos de entrada incluyen `initAuth`, `verifySession` y `logoutUser`.
+2. **Social, mensajes y comunidad:** `src/social/feed.js` contiene el feed de
+   demostración; `src/social/community-state.js` mantiene estado, utilidades,
+   moderación y arranque; `src/social/social.js` gestiona perfiles, amistades
+   y grupos. `src/messaging/chat-ui.js` contiene la interfaz de chat y
+   `src/messaging/direct-messages.js` la sincronización y envío mediante
+   Supabase. Los mensajes se consultan cada seis segundos: no hay una
+   suscripción Supabase Realtime. `src/community/board.js` administra tablón y
+   documentos, y `src/community/residence.js` las direcciones, invitaciones y
+   votaciones; sus entradas son `initCommunity` y `refreshResidence`.
+3. **Monetización y trastero:** `src/monetization/nexo-services.js` muestra
+   los servicios de ejemplo de Nexo; `carousel.js` controla el desplazamiento;
+   `business-ads.js` prepara anuncios de pago y su Checkout; y
+   `shared-storage.js` gestiona préstamos y ventas. `amazon-shopping.js` abre y
+   cierra el diálogo de compras, cuyo contenido sigue en `index.html`: son
+   enlaces a Amazon, no un carrito integrado. Las funciones de Stripe permanecen
+   en `supabase/functions/ad-checkout` y `supabase/functions/ad-webhook`, como
+   requiere su despliegue. No hay portal de suscripciones de autoservicio.
+
+Los archivos del navegador son **scripts clásicos**, no módulos ES: comparten
+estado y funciones globales, y `index.html` determina el orden de carga.
+Conserva las funciones llamadas desde atributos HTML y carga todos los scripts
+antes de `DOMContentLoaded`. No cambies nombres públicos o el orden sin
+actualizar consumidores, pruebas y la lista `APP_SHELL` de `sw.js`; incrementa
+su versión de caché al cambiar recursos. Las rutas de `src/` deben publicarse
+completas. La separación facilita el trabajo por áreas, pero todavía no elimina
+el acoplamiento al estado global.
+
+Usa nombres descriptivos en inglés para archivos, funciones y datos; respeta
+los nombres públicos existentes mientras tengan consumidores. Documenta con
+JSDoc los tipos y parámetros de los datos compartidos y manténlos alineados
+con las tablas y RPC de Supabase. JSDoc ayuda al editor, pero no sustituye la
+validación de entradas ni constituye una comprobación completa de tipos.
+Evita incluir secretos en código o pruebas. Ejecuta `node --test tests/*.test.js`
+y, para las pruebas de PostgreSQL, configura `PGLITE_MODULE` como se indica
+abajo. Prueba los cambios de interfaz también en un navegador.
+
+## Dirección y administración vecinal
+
+Ejecuta [`comunidades_vecinales_supabase.sql`](comunidades_vecinales_supabase.sql)
+una sola vez en Supabase después de `comunidad_supabase.sql`, antes de publicar
+la interfaz. La migración no asigna ni modifica los contenidos existentes.
+En el registro se solicita calle y número, localidad, código postal y país. La
+dirección se conserva como borrador en los metadatos de autenticación hasta
+completar la adhesión en Ajustes; estos metadatos pueden formar parte del token
+de sesión. Tras guardar la comunidad, la aplicación intenta borrar el borrador.
+Las cuentas anteriores pueden completar su dirección en Ajustes.
+
+La coincidencia exige calle y número, localidad, código postal y país iguales,
+ignorando mayúsculas y espacios repetidos. No corrige abreviaturas ni verifica
+que el usuario resida en el edificio. Si no existe comunidad, el usuario puede
+crearla y se convierte en administrador. Si existe, necesita el código privado
+del administrador; solo este puede consultar el código vigente. La dirección
+introducida y el código no demuestran la identidad ni la residencia.
+
+En Ajustes cualquier miembro puede proponer a otro miembro que no sea el
+administrador. Todos los miembros, incluido el administrador actual, deben
+aprobar; entonces el cambio y la rotación del código son automáticos. Una
+votación abierta se cancela si entra o sale un miembro; también puede cancelarla
+el proponente o el administrador. El administrador debe transferir su cargo
+antes de salir si quedan otros miembros. Si es el único, puede salir y la
+comunidad queda inactiva. La eliminación de una cuenta administradora requiere
+salir previamente de su comunidad. Las votaciones y las cuentas no verifican
+residencia; antes de utilizar esta funcionalidad en producción hay que validar
+el despliegue, las operaciones concurrentes y la gestión de cuentas en Supabase.
+Las pruebas de base de datos `tests/residence-db.test.js` usan PGlite en memoria;
+para ejecutarlas, instala `@electric-sql/pglite` fuera del proyecto y establece
+`PGLITE_MODULE` a la ruta de ese módulo antes de ejecutar `node --test`.
+
+Esta migración añade la pertenencia y la administración, pero **no filtra ni
+protege todavía los contenidos antiguos por comunidad**; el aviso anterior sobre
+la visibilidad global del tablón y el trastero sigue aplicándose.
+
+## Base de datos del feed dual
+
+Ejecuta [`feed_dual_supabase.sql`](feed_dual_supabase.sql) una sola vez después
+de `comunidad_supabase.sql` y `comunidades_vecinales_supabase.sql`. Crea la tabla
+social `rellano_feed_posts`, independiente del tablón anterior; no modifica ni
+reasigna sus publicaciones o documentos. La interfaz todavía no está conectada
+a esta tabla. La migración no está desplegada ni validada en el proyecto real.
+
+Las publicaciones `public` son visibles, con sesión, para su autor y sus
+amistades aceptadas a uno o dos saltos, independientemente de la comunidad.
+Las solicitudes pendientes no cuentan. Las publicaciones `community` solo son
+visibles a miembros de la comunidad activa indicada en `community_id`: al
+cambiar de comunidad se pierde el acceso a las publicaciones privadas de la
+anterior, incluso si se es autor. Sin comunidad solo se puede publicar en modo
+público. La residencia no se verifica. Si está instalada la moderación, los
+bloqueos se aplican también a autores y conexiones intermedias.
+
+El cliente puede consultar cada modo con `visibility = 'public'` o
+`visibility = 'community'`, ordenando por `created_at desc, id desc`; RLS aplica
+los permisos incluso si se omite el filtro. Para publicar se insertan `body`,
+`visibility` y, para el modo privado, el identificador de comunidad devuelto por
+`rellano_my_residence()` o `rellano_feed_current_community()`. El autor se
+asigna a partir de la sesión. Solo el autor puede editar el texto o eliminar su
+publicación; el ámbito y la comunidad no se pueden cambiar mediante UPDATE.
+Los índices cubren las dos direcciones de amistad y las consultas de cada feed.
+`tests/feed-db.test.js` usa la misma configuración opcional de PGlite indicada
+arriba; conviene validar también el plan y el rendimiento con datos reales.
 
 Para el registro por correo, habilita la confirmación de correo en Supabase Auth
 y permite en Auth > URL Configuration la URL de retorno de cada entorno con
@@ -52,8 +180,9 @@ autor pueden verlo y se envía a sus chats. El tablón reúne las publicaciones 
 documentos visibles para cada usuario: las incidencias y certificados solo los
 ven su autor y los destinatarios elegidos. Solo el autor puede retirar un
 documento del tablón y de la lista; los documentos enviados siguen disponibles
-en los chats y se conservan en el almacenamiento. No existe rol de administrador
-de la comunidad; el administrador de un grupo solo gestiona sus solicitudes.
+en los chats y se conservan en el almacenamiento. El administrador de una
+comunidad gestiona su código y las votaciones descritas arriba; el administrador
+de un grupo solo gestiona sus solicitudes.
 El trastero
 añade categoría, filtros y estado (disponible, reservado, vendido); contactar
 con el vendedor abre el chat interno.
@@ -110,7 +239,8 @@ Esta integración **no está desplegada ni verificada con Stripe**. Para habilit
    `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated` y
    `customer.subscription.deleted`. Configura su secreto de firma y comprueba
    en los registros de Stripe que las entregas se procesan correctamente.
-6. Publica también `ads.js` junto a `index.html`. Prueba pago, cancelación de
+6. Publica también `src/monetization/business-ads.js` junto con el resto de
+   `src/`. Prueba pago, cancelación de
    Checkout, renovación, impago y cancelación de suscripción con Stripe en modo
    prueba. La gestión de suscripciones se realiza por ahora desde Stripe; la app
    no incluye un portal de autoservicio. Los borradores e imágenes sin pago
@@ -123,7 +253,7 @@ Las imágenes y los anuncios activos son visibles para los usuarios autenticados
 En Ajustes se puede buscar entre las opciones disponibles y elegir español,
 inglés, francés, italiano, alemán o portugués. La preferencia de idioma se
 guarda en el navegador cuando el almacenamiento está disponible. Las
-traducciones de interfaz están en `i18n.js`; todavía hay textos dinámicos y
+traducciones de interfaz están en `src/core/i18n.js`; todavía hay textos dinámicos y
 contenidos de demostración sin traducir. Las publicaciones y mensajes de los
 usuarios no se traducen ni se envían a ningún servicio de traducción.
 

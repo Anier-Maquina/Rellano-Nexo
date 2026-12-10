@@ -41,7 +41,9 @@ function setup() {
       rpc: async (name, args) => { calls.push({ name, args }); return { error: null }; }
     }
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'community.js'), 'utf8'), context);
+  for (const file of ['social/community-state.js', 'social/social.js', 'messaging/direct-messages.js', 'community/board.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8'), context);
+  }
   vm.runInContext('refreshCommunity = async () => {}; refreshMessages = async () => {};', context);
   const community = vm.runInContext('community', context);
   document.getElementById('cm-doc-file').files = [{ name: 'acta.pdf', size: 50 }];
@@ -112,6 +114,7 @@ test('group creation and responses call the corresponding authenticated actions'
   context.authClient.from = () => ({
     select() { return this; }, order() { return this; }, async limit() { return { data: [], error: null }; }
   });
+
   document.getElementById('interest-name').value = 'Lectura';
   document.getElementById('interest-description').value = 'Compartir libros';
   await context.createInterestGroup({ preventDefault() {} });
@@ -120,6 +123,42 @@ test('group creation and responses call the corresponding authenticated actions'
   assert.equal(calls[0].args.p_description, 'Compartir libros');
   assert.equal(calls[1].name, 'rellano_respond_interest_group');
   assert.equal(calls[1].args.p_accept, false);
+});
+
+test('residence must be checked before joining and invalid invitations remain errors', async () => {
+  const { context, document, calls } = setup();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'community', 'residence.js'), 'utf8'), context);
+  document.getElementById('residence-form').reportValidity = () => true;
+  for (const [field, value] of Object.entries({ street: 'Calle Uno 1', city: 'Madrid', postal: '28001', country: 'España' })) {
+    document.getElementById('residence-' + field).value = value;
+  }
+  context.authClient.rpc = async (name, args) => {
+    calls.push({ name, args });
+    if (name === 'rellano_find_building') return { data: true, error: null };
+    if (name === 'rellano_set_residence') return { error: { message: 'Código de invitación incorrecto' } };
+    throw new Error('RPC inesperada');
+  };
+  await context.saveResidence({ preventDefault() {} });
+  assert.equal(calls.length, 0);
+  await context.checkResidence();
+  document.getElementById('residence-invitation').value = 'bad';
+  await context.saveResidence({ preventDefault() {} });
+  assert.equal(calls[1].args.p_action, 'join');
+  assert.equal(calls[1].args.p_invitation, 'bad');
+  assert.equal(document.getElementById('residence-status').textContent, 'Código de invitación incorrecto');
+});
+
+test('a changed address invalidates the previously checked community', async () => {
+  const { context, document, calls } = setup();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'community', 'residence.js'), 'utf8'), context);
+  document.getElementById('residence-form').reportValidity = () => true;
+  document.getElementById('residence-street').value = 'Calle Uno 1';
+  context.authClient.rpc = async name => { calls.push(name); return { data: false, error: null }; };
+  await context.checkResidence();
+  document.getElementById('residence-street').value = 'Calle Dos 2';
+  await context.saveResidence({ preventDefault() {} });
+  assert.deepEqual(calls, ['rellano_find_building']);
+  assert.match(document.getElementById('residence-status').textContent, /Comprueba la dirección/);
 });
 
 test('reports require a reason and only report real other users', async () => {
