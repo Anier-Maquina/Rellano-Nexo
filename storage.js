@@ -115,6 +115,10 @@ function storageCard(item, wall = false) {
   const status = item.sale_status || 'available';
   const kind = storageElement('div', null, 'flex flex-wrap items-center gap-2');
   kind.append(storageElement('span', item.kind === 'sale' ? 'Venta' : 'Préstamo', 'text-xs font-semibold text-brand-700 uppercase'));
+  if (typeof moderationMenu === 'function') {
+    const menu = moderationMenu('storage_item', item.id, item.owner_id);
+    if (menu) kind.append(menu);
+  }
   if (item.kind === 'sale') {
     kind.append(storageElement('span', saleStatuses[status], `text-xs font-semibold px-2 py-0.5 rounded-full ${saleStatusStyles[status]}`));
     kind.append(storageElement('span', storageCategories[item.category] || storageCategories.otros, 'text-xs text-slate-500'));
@@ -247,7 +251,7 @@ function refreshSharedStorage(force = false) {
       if (!state.currentUser.isLoggedIn) return;
       const changed = force || sharedStorage.error || JSON.stringify(sharedStorage.items) !== JSON.stringify(items)
         || previousImages !== JSON.stringify([...sharedStorage.images].map(([path, value]) => [path, value.url]));
-      sharedStorage.items = items;
+      sharedStorage.items = typeof isBlocked === 'function' ? items.filter(item => !isBlocked(item.owner_id)) : items;
       sharedStorage.error = '';
       document.getElementById('storage-status').textContent = '';
       document.getElementById('storage-retry').classList.add('hidden');
@@ -255,7 +259,7 @@ function refreshSharedStorage(force = false) {
         renderStorageList();
         renderStorageWall();
       }
-      notifyStorageItems(items);
+      notifyStorageItems(sharedStorage.items);
     } catch (error) {
       console.error('Error al cargar el trastero:', error);
       sharedStorage.error = error.code === 'PGRST205' || error.code === '42P01'

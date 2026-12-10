@@ -555,6 +555,11 @@
               <button id="social-back" type="button" onclick="switchTab('inicio')" aria-label="Atrás" class="inline-flex items-center gap-1 px-2 py-2 rounded-xl text-slate-700 hover:bg-slate-100 text-sm font-semibold"><i data-lucide="arrow-left" class="w-5 h-5"></i> Atrás</button>
               <button id="social-search-toggle" type="button" onclick="toggleSocialSearch()" aria-label="Buscar" aria-expanded="false" aria-controls="social-search-form" class="shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="search" class="w-5 h-5"></i></button>
             </div>
+            <div class="flex flex-wrap gap-2 mb-3">
+              <button type="button" onclick="showInterestGroups(false)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700">Grupos de Interés</button>
+              <button type="button" onclick="showInterestGroups(true)" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-sm font-semibold text-white">Crear Grupo</button>
+            </div>
+            <div id="social-neighbors-panel">
             <div role="tablist" aria-label="Secciones de vecinos" class="flex border-b border-slate-200">
               <button id="social-tab-suggestions" type="button" role="tab" aria-selected="true" aria-controls="social-list" onclick="setSocialTab('suggestions')" class="flex-1 px-3 py-3 text-sm font-semibold border-b-2 border-brand-600 text-brand-700">Vecinos que quizás conozcas <span id="social-requests-badge" class="hidden ml-1 bg-coral-500 text-white text-[11px] font-bold px-2 py-0.5 rounded-full"></span></button>
               <button id="social-tab-friends" type="button" role="tab" aria-selected="false" aria-controls="social-list" onclick="setSocialTab('friends')" class="flex-1 px-3 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500">Amigos</button>
@@ -564,22 +569,35 @@
             </form>
             <p id="social-status" role="status" aria-live="polite" class="mt-3 text-sm text-slate-500"></p>
             <div id="social-list" role="tabpanel" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3"></div>
-          </div>
-          <div class="bg-white rounded-2xl p-5 border border-slate-200/70">
-            <h2 class="text-lg font-bold text-slate-900">Grupos de intereses</h2>
-            <p class="text-xs text-slate-500 mt-1">Crea grupos o únete libremente para compartir aficiones.</p>
-            <div id="interest-groups" class="space-y-2 mt-4"></div>
-            <form onsubmit="createInterestGroup(event)" class="flex flex-wrap gap-2 mt-4">
-              <input id="interest-name" maxlength="60" required aria-label="Nombre del grupo" placeholder="Nombre del grupo" class="min-w-0 flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
-              <button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Crear grupo</button>
-            </form>
+            </div>
+            <section id="interest-groups-panel" class="hidden mt-4 space-y-3" aria-labelledby="interest-groups-heading">
+              <div class="flex items-center justify-between gap-2">
+                <h2 id="interest-groups-heading" class="text-lg font-bold text-slate-900">Grupos de Interés</h2>
+                <button type="button" onclick="showSocialNeighbors()" class="text-sm font-semibold text-brand-700">Volver a vecinos</button>
+              </div>
+              <form id="interest-group-form" onsubmit="createInterestGroup(event)" class="hidden p-4 bg-slate-50 rounded-2xl space-y-3">
+                <label class="block text-sm font-semibold">Nombre del grupo
+                  <input id="interest-name" maxlength="60" required class="block w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl font-normal" />
+                </label>
+                <label class="block text-sm font-semibold">Descripción
+                  <textarea id="interest-description" maxlength="500" rows="3" required class="block w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl font-normal"></textarea>
+                </label>
+                <p id="interest-form-error" role="alert" class="text-sm text-coral-500"></p>
+                <div class="flex gap-2">
+                  <button id="interest-submit" type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Crear Grupo</button>
+                  <button type="button" onclick="document.getElementById('interest-group-form').classList.add('hidden')" class="px-4 py-2 bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl">Cancelar</button>
+                </div>
+              </form>
+              <p id="interest-status" role="status" aria-live="polite" class="text-sm text-slate-500"></p>
+              <div id="interest-groups" class="space-y-3"></div>
+            </section>
           </div>
         </div>
 
         <div id="view-comunidad" class="hidden space-y-4 animate-fade-in">
           <div class="bg-white rounded-2xl p-5 border border-slate-200/70">
             <h2 class="text-lg font-bold text-slate-900">Comunidad del edificio</h2>
-            <p class="text-xs text-slate-500 mt-1">Tablón abierto: cualquier vecino con sesión iniciada puede publicar y leer circulares y documentos. Las incidencias y certificados solo los ven su autor y los destinatarios elegidos.</p>
+            <p class="text-xs text-slate-500 mt-1">Las circulares y los documentos pueden ser públicos o dirigidos a vecinos concretos. Las incidencias y certificados solo los ven su autor y los destinatarios elegidos.</p>
             <div role="tablist" aria-label="Secciones de la comunidad" class="mt-4 flex gap-1 border-b border-slate-200 overflow-x-auto">
               <button id="cm-tab-board" type="button" role="tab" aria-selected="true" aria-controls="cm-panel-board" onclick="setCommunityTab('board')" class="shrink-0 px-4 py-3 font-semibold text-sm border-b-2 border-brand-600 text-brand-700">Tablón de anuncios</button>
               <button id="cm-tab-docs" type="button" role="tab" aria-selected="false" aria-controls="cm-panel-docs" onclick="setCommunityTab('docs')" class="shrink-0 px-4 py-3 font-semibold text-sm border-b-2 border-transparent text-slate-500">Documentos</button>
@@ -606,7 +624,12 @@
                 <label class="block text-sm font-semibold">Archivo
                   <input id="cm-doc-file" type="file" required accept=".pdf,.docx,.xlsx,image/jpeg,image/png" class="block w-full mt-1 text-sm font-normal" />
                 </label>
-                <p class="text-xs text-slate-500">PDF, DOCX, XLSX, JPEG o PNG; máximo 10 MB. Lo verán todos los vecinos.</p>
+                <p class="text-xs text-slate-500">PDF, DOCX, XLSX, JPEG o PNG; máximo 10 MB.</p>
+                <fieldset class="space-y-2">
+                  <legend class="text-sm font-semibold">Enviar a contactos</legend>
+                  <p class="text-xs text-slate-500">Marca los contactos que recibirán el documento en su chat. Si no marcas ninguno, será público para todos los vecinos.</p>
+                  <div id="cm-doc-recipients" class="max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-xl p-1" aria-live="polite"></div>
+                </fieldset>
                 <p id="cm-doc-error" role="alert" class="text-sm text-coral-500"></p>
                 <button id="cm-doc-submit" type="submit" class="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold">Subir documento</button>
               </form>
@@ -709,6 +732,19 @@
               <button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar cambios</button>
             </form>
             <button id="profile-logout" type="button" onclick="logoutUser()" class="mt-4 text-sm font-semibold text-coral-500">Cerrar sesión</button>
+          </section>
+          <section data-settings-section data-settings-keywords="bloqueados bloqueo privacidad seguridad" class="bg-white rounded-2xl p-5 border border-slate-200/70">
+            <h3 class="text-lg font-bold text-slate-900">Usuarios bloqueados</h3>
+            <div id="blocked-users" class="mt-3 space-y-3" role="status">Cargando usuarios bloqueados…</div>
+          </section>
+          <section data-settings-section data-settings-keywords="privacidad privacy seguridad datos clasificación contenido anuncios política legal" class="bg-white rounded-2xl p-5 border border-slate-200/70">
+            <h3 class="text-lg font-bold text-slate-900">Información legal</h3>
+            <nav aria-label="Información legal" class="mt-3 divide-y divide-slate-100">
+              <a href="legal/privacidad.html" class="block py-3 text-sm font-semibold text-brand-700 hover:underline">Política de Privacidad</a>
+              <a href="legal/seguridad-datos.html" class="block py-3 text-sm font-semibold text-brand-700 hover:underline">Seguridad de los Datos</a>
+              <a href="legal/clasificacion-contenido.html" class="block py-3 text-sm font-semibold text-brand-700 hover:underline">Clasificación de Contenido</a>
+              <a href="legal/informacion-anuncios.html" class="block py-3 text-sm font-semibold text-brand-700 hover:underline">Información de Anuncios</a>
+            </nav>
           </section>
         </div>
 
@@ -924,7 +960,6 @@
           </div>
         </div>
       </div>
-      <button id="ad-publish-open" type="button" onclick="openAdPublish()" class="shrink-0 max-w-28 sm:max-w-none px-3 text-xs font-semibold text-brand-700 underline">Publica tu negocio aquí</button>
     </div>
     <span id="ad-load-status" role="status" class="sr-only"></span>
   </section>
@@ -957,6 +992,7 @@
         </button>
       </div>
 
+      <button id="auth-google-btn" type="button" disabled onclick="signInWithGoogle()" class="w-full mb-3 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-xl">Continuar con Google</button>
       <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
         <div id="signup-name-field" class="hidden space-y-3">
           <div>
@@ -992,6 +1028,22 @@
         <p id="auth-error-detail" role="alert" translate="no" class="text-sm text-coral-500"></p>
       </form>
     </div>
+  </div>
+
+  <div id="google-profile-modal" role="dialog" aria-modal="true" aria-labelledby="google-profile-heading" class="hidden fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4">
+    <form onsubmit="completeGoogleProfile(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3">
+      <h2 id="google-profile-heading" class="text-lg font-bold text-slate-900">Completa tu perfil</h2>
+      <p class="text-sm text-slate-600">Indica tu portal y piso para terminar el registro con Google.</p>
+      <label class="block text-sm font-semibold">Portal
+        <input id="google-portal" required maxlength="20" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
+      </label>
+      <label class="block text-sm font-semibold">Piso
+        <input id="google-piso" required maxlength="20" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
+      </label>
+      <p id="google-profile-error" role="alert" class="text-sm text-coral-500"></p>
+      <button id="google-profile-submit" type="submit" class="w-full py-2.5 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar y continuar</button>
+      <button id="google-profile-logout" type="button" onclick="logoutGoogleProfile()" class="w-full py-2 text-sm font-semibold text-slate-600">Cerrar sesión</button>
+    </form>
   </div>
 
   <!-- ==================== MODAL 3: VISOR DE HISTORIAS ==================== -->
@@ -1072,7 +1124,7 @@
 
   <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="i18n.js"></script>
+  <script src="i18n.js?v=9"></script>
   <script>
     // Estado inicial de la aplicación
     const state = {
@@ -1090,11 +1142,6 @@
       composerColor: '',
       notificationsEnabled: true,
       notifications: [],
-      interestGroups: [
-        { id: 'g1', name: 'Salud y bienestar', members: [] },
-        { id: 'g2', name: 'Deportes', members: [] },
-        { id: 'g3', name: 'Clases de taichi', members: [] }
-      ],
       stories: [
         {
           id: 's1',
@@ -1259,7 +1306,6 @@
       renderAds();
       if (typeof renderSocial === 'function') renderSocial();
       renderChats();
-      renderInterestGroups();
       renderCommunity();
       renderNotifications();
       lucide.createIcons();
@@ -1345,7 +1391,7 @@
         'Petición': 'bg-rose-50 text-rose-700 border-rose-200/60'
       };
 
-      feed.innerHTML = filteredPosts.map(post => {
+      feed.innerHTML = filteredPosts.map((post, index) => {
         let imagesHtml = '';
         if (!post.textOnImage && post.images && post.images.length > 0) {
           if (post.images.length === 1) {
@@ -1461,8 +1507,25 @@
               </form>
             </div>
           </article>
+          ${(index + 1) % 3 === 0 ? `<section class="sponsored-section bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70" aria-label="Patrocinios">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="text-base font-bold text-slate-900">Patrocinios</h2>
+              <button type="button" data-ad-publish onclick="openAdPublish()" class="text-xs font-semibold text-brand-700 hover:underline">Publica tu negocio aquí</button>
+            </div>
+            <div class="sponsor-carousel relative">
+              <button type="button" onclick="scrollSponsors(this, -1)" aria-label="Patrocinios anteriores" class="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-slate-200">‹</button>
+              <div class="sponsor-items flex gap-3 overflow-x-auto no-scrollbar scroll-smooth pb-1" onclick="openAdFromEvent(event)"></div>
+              <button type="button" onclick="scrollSponsors(this, 1)" aria-label="Patrocinios siguientes" class="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-slate-200">›</button>
+            </div>
+          </section>` : ''}
         `;
       }).join('');
+      if (typeof renderSponsoredSections === 'function') {
+        renderSponsoredSections();
+      } else {
+        feed.querySelectorAll('[data-ad-publish]').forEach(button => { button.disabled = true; });
+        feed.querySelectorAll('.sponsor-items').forEach(carousel => { carousel.textContent = 'No se pudo cargar la publicidad. Recarga la página.'; });
+      }
     }
 
     // 4. Anuncios Locales (Columna derecha escritorio + Carrusel móvil + Vista completa)
@@ -1492,6 +1555,11 @@
 
     function scrollServices(direction) {
       const carousel = document.getElementById('mobile-ads-carousel');
+      carousel.scrollBy({ left: direction * carousel.clientWidth * 0.8, behavior: 'smooth' });
+    }
+
+    function scrollSponsors(button, direction) {
+      const carousel = button.closest('.sponsor-carousel').querySelector('.sponsor-items');
       carousel.scrollBy({ left: direction * carousel.clientWidth * 0.8, behavior: 'smooth' });
     }
 
@@ -1828,7 +1896,9 @@
           ? 'bg-brand-600 border-brand-600 text-white'
           : `${activeChat.isGroup ? participantColor.bubble : 'bg-white border-slate-200'} text-slate-800`;
         const timeColor = isMine ? 'text-white' : 'text-slate-400';
-        const body = m.type === 'voice'
+        const body = m.type === 'community-document'
+          ? `<button type="button" data-community-document="${escapeHtml(m.documentId)}" class="mt-1 flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2 text-left"><i data-lucide="file-text" class="w-5 h-5 shrink-0"></i><span translate="no" class="text-sm font-medium break-words">${escapeHtml(m.text)}</span></button>`
+          : m.type === 'voice'
           ? `<div class="mt-1 flex items-center gap-2"><i data-lucide="mic" class="w-4 h-4 shrink-0"></i><audio controls preload="metadata" src="${escapeHtml(m.audioUrl)}" aria-label="Nota de voz de ${escapeHtml(senderName)}" class="h-9 w-full min-w-0"></audio></div><p class="mt-0.5 text-[11px] opacity-80">Nota de voz · ${escapeHtml(formatVoiceDuration(m.duration))}</p>`
           : m.type === 'image'
             ? `<img src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || 'Imagen')}" class="mt-1 rounded-xl max-h-64 w-full object-cover" />`
@@ -1846,6 +1916,9 @@
           </div>
         `;
       }).join('');
+      chatMessages.querySelectorAll('[data-community-document]').forEach(button => {
+        button.addEventListener('click', () => openCommunityChatDocument(button.dataset.communityDocument));
+      });
       const chatInput = document.getElementById('chat-input');
       chatInput.placeholder = activeChat.isGroup ? 'Escribe un mensaje al grupo...' : 'Escribe un mensaje...';
       chatInput.setAttribute('aria-label', activeChat.isGroup ? 'Escribe un mensaje al grupo vecinal' : 'Escribe un mensaje');
@@ -1985,6 +2058,10 @@
       document.getElementById('chat-info-body').innerHTML = chat.isGroup
         ? `<p class="font-bold text-slate-900">${escapeHtml(chat.name)}</p><p class="text-xs text-slate-500 mb-3">Grupo · ${chat.participants.length} participantes</p><ul class="space-y-1 text-sm text-slate-700">${chat.participants.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`
         : `<div class="flex items-center gap-3"><img src="${escapeHtml(chat.avatar)}" alt="" class="w-14 h-14 rounded-full object-cover" /><div><p class="font-bold text-slate-900">${escapeHtml(chat.name)}</p><p class="text-xs text-slate-500">${escapeHtml(chat.portal || '')}</p></div></div>`;
+      if (chat.remoteId && typeof moderationMenu === 'function') {
+        const menu = moderationMenu('profile', chat.remoteId, chat.remoteId);
+        if (menu) document.getElementById('chat-info-body').append(menu);
+      }
       document.getElementById('chat-info-dialog').showModal();
     }
 
@@ -2045,55 +2122,6 @@
       openAuthModal('login');
       showToast('Inicia sesión para continuar en la demostración');
       return false;
-    }
-
-    function renderInterestGroups() {
-      const container = document.getElementById('interest-groups');
-      container.replaceChildren();
-      state.interestGroups.forEach(group => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl';
-        const name = document.createElement('span');
-        name.setAttribute('translate', 'no');
-        name.className = 'text-sm font-semibold text-slate-800 break-words min-w-0';
-        name.textContent = group.name;
-        const button = document.createElement('button');
-        const joined = state.currentUser.isLoggedIn && group.members.includes(state.currentUser.id);
-        button.type = 'button';
-        button.className = 'shrink-0 px-3 py-2 text-xs font-semibold rounded-lg ' + (joined ? 'bg-slate-200 text-slate-700' : 'bg-brand-600 text-white');
-        button.textContent = joined ? 'Salir del grupo' : 'Unirse';
-        button.setAttribute('aria-label', `${joined ? 'Salir de' : 'Unirse a'} ${group.name}`);
-        button.addEventListener('click', () => {
-          if (!requireDemoLogin()) return;
-          if (group.members.includes(state.currentUser.id)) {
-            group.members = group.members.filter(id => id !== state.currentUser.id);
-          } else {
-            group.members.push(state.currentUser.id);
-          }
-          renderInterestGroups();
-        });
-        row.append(name, button);
-        container.append(row);
-      });
-    }
-
-    function createInterestGroup(event) {
-      event.preventDefault();
-      if (!requireDemoLogin()) return;
-      const input = document.getElementById('interest-name');
-      const name = input.value.trim();
-      if (!name) {
-        showToast('Escribe un nombre para el grupo');
-        return;
-      }
-      if (state.interestGroups.some(group => group.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-        showToast('Ya existe un grupo con ese nombre');
-        return;
-      }
-      state.interestGroups.push({ id: 'g' + Date.now(), name, members: [state.currentUser.id] });
-      input.value = '';
-      renderInterestGroups();
-      showToast('Grupo de interés creado en la demostración');
     }
 
     function renderCommunity() {
@@ -2780,7 +2808,7 @@
     let authCheckVersion = 0;
 
     function setAuthBusy(busy) {
-      ['tab-login-btn', 'tab-signup-btn', 'auth-submit-btn'].forEach(id => {
+      ['tab-login-btn', 'tab-signup-btn', 'auth-submit-btn', 'auth-google-btn'].forEach(id => {
         document.getElementById(id).disabled = busy;
       });
     }
@@ -2797,6 +2825,7 @@
       document.getElementById('app-shell').hidden = true;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('google-profile-modal').classList.add('hidden');
       document.getElementById('auth-pass').value = '';
       setPasswordVisibility(false);
       if (hadSession) window.location.reload();
@@ -2822,12 +2851,19 @@
           return;
         }
         const metadata = data.user.user_metadata || {};
+        const isGoogle = data.user.app_metadata?.provider === 'google';
+        if (isGoogle && (!String(metadata.portal || '').trim() || !String(metadata.piso || '').trim())) {
+          document.getElementById('auth-modal').classList.add('hidden');
+          document.getElementById('google-profile-modal').classList.remove('hidden');
+          document.getElementById('google-portal').focus();
+          return;
+        }
         const fullName = [metadata.full_name, metadata.nombre].find(value => typeof value === 'string' && value.trim())?.trim() || '';
         const parts = fullName.match(/^(.*?)\s*\((.*?)\)\s*$/);
         state.currentUser = {
           id: data.user.id,
           name: (parts ? parts[1] : fullName) || data.user.email || 'Vecino',
-          portal: parts ? parts[2] : '',
+          portal: parts ? parts[2] : (metadata.portal && metadata.piso ? `Portal ${metadata.portal}, ${metadata.piso}` : ''),
           avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
           isLoggedIn: true,
           bio: ''
@@ -2835,6 +2871,7 @@
         document.getElementById('auth-pass').value = '';
         setPasswordVisibility(false);
         document.getElementById('auth-modal').classList.add('hidden');
+        document.getElementById('google-profile-modal').classList.add('hidden');
         document.getElementById('app-shell').hidden = false;
         document.getElementById('app-shell').classList.remove('hidden');
         renderAll();
@@ -2855,10 +2892,19 @@
         showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
         return;
       }
+      const callbackUrl = new URL(location.href);
+      const hashParams = new URLSearchParams(callbackUrl.hash.slice(1));
+      const confirmation = callbackUrl.searchParams.get('rellano_confirm') === 'signup' || hashParams.get('type') === 'signup';
+      const callbackError = hashParams.get('error') || callbackUrl.searchParams.get('error');
+      const code = callbackUrl.searchParams.get('code');
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      let processingConfirmation = confirmation;
       try {
         authClient = window.supabase.createClient(
           'https://mwppfinuptvtkrvdplqd.supabase.co',
-          'sb_publishable_csLcDhBt0KbvUwEtcn3i6A_P-EkTByY'
+          'sb_publishable_csLcDhBt0KbvUwEtcn3i6A_P-EkTByY',
+          confirmation ? { auth: { detectSessionInUrl: false } } : undefined
         );
       } catch (error) {
         console.error('Error al iniciar el servicio de autenticación:', error);
@@ -2866,6 +2912,7 @@
         return;
       }
       authClient.auth.onAuthStateChange(event => {
+        if (processingConfirmation) return;
         if (event === 'SIGNED_OUT') {
           showSignedOut();
           showAuthStatus('');
@@ -2873,8 +2920,110 @@
           setTimeout(() => { verifySession(); }, 0);
         }
       });
+      if (confirmation) {
+        ['rellano_confirm', 'code', 'error', 'error_code', 'error_description'].forEach(key => callbackUrl.searchParams.delete(key));
+        if (hashParams.has('access_token') || hashParams.has('error') || hashParams.get('type') === 'signup') callbackUrl.hash = '';
+        history.replaceState(null, '', callbackUrl.pathname + callbackUrl.search + callbackUrl.hash);
+        try {
+          if (callbackError || (!code && !(accessToken && refreshToken && hashParams.get('type') === 'signup'))) {
+            throw new Error('Enlace de confirmación no válido o caducado');
+          }
+          const result = code
+            ? await authClient.auth.exchangeCodeForSession(code)
+            : await authClient.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          if (result.error) throw result.error;
+          if (!result.data.session) throw new Error('La confirmación no devolvió una sesión');
+          const { data, error } = await authClient.auth.getUser();
+          if (error) throw error;
+          if (!data.user?.email_confirmed_at) throw new Error('El correo no está confirmado');
+          const { error: signOutError } = await authClient.auth.signOut({ scope: 'local' });
+          if (signOutError) throw signOutError;
+          showSignedOut();
+          setAuthMode('login');
+          showAuthStatus('Cuenta creada con éxito. Inicia sesión.');
+          document.getElementById('auth-email').focus();
+        } catch (error) {
+          console.error('Error al confirmar la cuenta:', error);
+          showSignedOut();
+          setAuthMode('login');
+          showAuthStatus('No se pudo completar la confirmación. Comprueba el enlace e inicia sesión o vuelve a intentarlo.');
+        } finally {
+          processingConfirmation = false;
+          setAuthBusy(false);
+        }
+        return;
+      }
       await verifySession();
+      if (callbackError && !state.currentUser.isLoggedIn) {
+        showAuthStatus('No se pudo completar el acceso con Google. Vuelve a intentarlo.');
+        const url = new URL(location.href);
+        ['error', 'error_code', 'error_description'].forEach(key => url.searchParams.delete(key));
+        if (new URLSearchParams(url.hash.slice(1)).has('error')) url.hash = '';
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
       setAuthBusy(false);
+    }
+
+    async function signInWithGoogle() {
+      if (!authClient) {
+        showAuthStatus('No se pudo cargar el servicio de autenticación. Comprueba tu conexión y recarga la página.');
+        return;
+      }
+      setAuthBusy(true);
+      showAuthStatus('Conectando con Google…');
+      try {
+        const { error } = await authClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: location.origin + location.pathname }
+        });
+        if (error) throw error;
+      } catch (error) {
+        console.error('Error al acceder con Google:', error);
+        showAuthStatus('No se pudo completar el acceso con Google. Vuelve a intentarlo.');
+        setAuthBusy(false);
+      }
+    }
+
+    async function completeGoogleProfile(event) {
+      event.preventDefault();
+      const portal = document.getElementById('google-portal').value.trim();
+      const piso = document.getElementById('google-piso').value.trim();
+      const errorElement = document.getElementById('google-profile-error');
+      if (!portal || !piso) {
+        errorElement.textContent = 'Indica tu portal y piso.';
+        return;
+      }
+      const submit = document.getElementById('google-profile-submit');
+      const logout = document.getElementById('google-profile-logout');
+      submit.disabled = true;
+      logout.disabled = true;
+      errorElement.textContent = '';
+      try {
+        const { error } = await authClient.auth.updateUser({ data: { portal, piso, tipo_cuenta: 'vecino', origen: 'rellano' } });
+        if (error) throw error;
+        await verifySession();
+      } catch (error) {
+        console.error('Error al completar el perfil:', error);
+        errorElement.textContent = 'No se pudo guardar tu perfil. Vuelve a intentarlo.';
+      } finally {
+        submit.disabled = false;
+        logout.disabled = false;
+      }
+    }
+
+    async function logoutGoogleProfile() {
+      const button = document.getElementById('google-profile-logout');
+      button.disabled = true;
+      try {
+        const { error } = await authClient.auth.signOut();
+        if (error) throw error;
+        showSignedOut();
+      } catch (error) {
+        console.error('Error al cerrar sesión:', error);
+        document.getElementById('google-profile-error').textContent = 'No se pudo cerrar la sesión. Vuelve a intentarlo.';
+      } finally {
+        button.disabled = false;
+      }
     }
 
     function toggleDemoLoan(button) {
@@ -2957,7 +3106,10 @@
           ? await authClient.auth.signUp({
             email,
             password,
-            options: { data: { full_name: `${name} (Portal ${portal}, ${piso})`, tipo_cuenta: 'vecino', portal, piso, origen: 'rellano' } }
+            options: {
+              emailRedirectTo: new URL('?rellano_confirm=signup', location.origin + location.pathname).href,
+              data: { full_name: `${name} (Portal ${portal}, ${piso})`, tipo_cuenta: 'vecino', portal, piso, origen: 'rellano' }
+            }
           })
           : await authClient.auth.signInWithPassword({ email, password });
         if (result.error) throw result.error;
@@ -3023,13 +3175,13 @@
       initAuth();
     });
   </script>
-  <script src="storage.js" onerror="document.getElementById('storage-open').disabled = true; document.getElementById('storage-wall').textContent = 'No se pudo cargar el trastero. Recarga la página.'"></script>
-  <script src="community.js" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
+  <script src="storage.js?v=9" onerror="document.getElementById('storage-open').disabled = true; document.getElementById('storage-wall').textContent = 'No se pudo cargar el trastero. Recarga la página.'"></script>
+  <script src="community.js?v=9" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(error => console.error('Service worker no registrado:', error)));
     }
   </script>
-  <script src="ads.js" onerror="document.getElementById('ad-publish-open').disabled = true; document.getElementById('ad-load-status').textContent = 'No se pudo cargar la publicidad. Recarga la página.'"></script>
+  <script src="ads.js?v=7" onerror="document.querySelectorAll('[data-ad-publish]').forEach(button => button.disabled = true); document.getElementById('ad-load-status').textContent = 'No se pudo cargar la publicidad. Recarga la página.'"></script>
 </body>
 </html>

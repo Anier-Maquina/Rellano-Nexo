@@ -1,12 +1,17 @@
-﻿const CACHE = 'rellano-v5';
+﻿const CACHE = 'rellano-v10';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './i18n.js',
-  './storage.js',
-  './community.js',
-  './ads.js',
+  './i18n.js?v=9',
+  './storage.js?v=9',
+  './community.js?v=9',
+  './ads.js?v=7',
+  './legal/privacidad.html',
+  './legal/seguridad-datos.html',
+  './legal/clasificacion-contenido.html',
+  './legal/informacion-anuncios.html',
+  './legal/legal.css',
   './img/icon-192.png',
   './img/icon-512.png',
   './img/icon-maskable-512.png',
@@ -39,14 +44,20 @@ self.addEventListener('fetch', event => {
   if (/supabase\.(co|in)$/.test(url.hostname) || url.hostname.endsWith('stripe.com')) return;
 
   if (request.mode === 'navigate') {
+    const appPath = new URL('./', self.location.href).pathname;
+    const isAppShell = url.origin === self.location.origin
+      && (url.pathname === appPath || url.pathname === appPath + 'index.html');
+    const cacheKey = isAppShell ? './index.html' : request;
     event.respondWith(
       fetch(request)
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put('./index.html', copy));
+          if (response.ok && url.origin === self.location.origin) {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put(cacheKey, copy));
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(cacheKey))
     );
     return;
   }

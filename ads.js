@@ -6,6 +6,51 @@ function openAdPublish() {
   document.getElementById('ad-publish-dialog').showModal();
 }
 
+function renderSponsoredSections() {
+  document.querySelectorAll('.sponsor-items').forEach(carousel => {
+    carousel.replaceChildren();
+    DEMO_ADS.forEach((ad, index) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.dataset.ad = String(index);
+      card.className = 'w-48 min-h-28 shrink-0 text-left rounded-xl bg-slate-50 border border-slate-200 p-3';
+      const label = document.createElement('span');
+      label.className = 'block text-[10px] font-semibold text-brand-700 uppercase';
+      label.textContent = 'Publicidad demo';
+      const title = document.createElement('span');
+      title.className = 'block mt-1 text-sm font-bold text-slate-900';
+      title.textContent = ad.title;
+      const description = document.createElement('span');
+      description.className = 'block mt-1 text-xs text-slate-500 line-clamp-2';
+      description.textContent = ad.desc;
+      card.append(label, title, description);
+      carousel.append(card);
+    });
+    paidAds.items.filter(ad => Date.parse(ad.paid_until) > Date.now()).forEach(ad => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.dataset.paidAd = ad.id;
+      card.className = 'w-48 min-h-28 shrink-0 text-left rounded-xl bg-brand-50 border border-brand-100 p-3 flex gap-2';
+      const image = document.createElement('img');
+      image.src = ad.imageUrl;
+      image.alt = '';
+      image.className = 'w-14 h-14 rounded-lg object-cover shrink-0';
+      const text = document.createElement('span');
+      text.className = 'min-w-0';
+      const label = document.createElement('span');
+      label.className = 'block text-[10px] font-semibold text-brand-700 uppercase';
+      label.textContent = 'Publicidad';
+      const title = document.createElement('span');
+      title.className = 'block mt-1 text-sm font-bold text-slate-900 break-words';
+      title.textContent = ad.title;
+      title.setAttribute('translate', 'no');
+      text.append(label, title);
+      card.append(image, text);
+      carousel.append(card);
+    });
+  });
+}
+
 function rebuildAdCarousel() {
   const track = document.getElementById('demo-ads-track');
   const group = track.firstElementChild;
@@ -39,6 +84,7 @@ function rebuildAdCarousel() {
   track.append(duplicate);
   adsScroll.pos = 0;
   adsViewport().scrollLeft = 0;
+  renderSponsoredSections();
 }
 
 function openPaidAd(id) {
