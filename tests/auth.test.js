@@ -26,6 +26,7 @@ function setup(url, overrides = {}) {
     async signOut(options) { calls.push(['signOut', options]); listener('SIGNED_OUT'); return { error: null }; },
     async getSession() { calls.push(['getSession']); return { data: { session: null }, error: null }; },
     async signUp(options) { calls.push(['signUp', options]); return { data: { user: {}, session: null }, error: null }; },
+    async signInWithOAuth(options) { calls.push(['signInWithOAuth', options]); return { error: null }; },
     ...overrides
   };
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -90,10 +91,34 @@ test('signup requests the confirmation redirect and normal startup retains sessi
   assert.equal(calls.some(call => call[0] === 'getSession'), true);
   context.setAuthMode('signup');
   for (const [id, value] of Object.entries({
-    'auth-name': 'Vecina', 'auth-portal': '1', 'auth-piso': '2', 'auth-email': 'a@example.test', 'auth-pass': 'password'
+    'auth-name': 'Vecina', 'auth-portal': '1', 'auth-piso': '2', 'auth-email': 'a@example.test', 'auth-pass': 'password',
+    'auth-street': 'Calle Uno 1', 'auth-city': 'Madrid', 'auth-postal': '28001', 'auth-country': 'España'
   })) document.getElementById(id).value = value;
   await context.handleAuthSubmit({ preventDefault() {} });
   assert.equal(calls.find(call => call[0] === 'signUp')[1].options.emailRedirectTo,
     'https://example.test/app/index.html?rellano_confirm=signup');
+  assert.equal(calls.find(call => call[0] === 'signUp')[1].options.data.rellano_address_draft.postal, '28001');
   assert.match(document.getElementById('auth-status').textContent, /Comprueba tu correo/);
+});
+
+test('signup rejects an incomplete postal address before calling Supabase', async () => {
+  const { context, document, calls } = setup('https://example.test/');
+  await context.initAuth();
+  context.setAuthMode('signup');
+  for (const [id, value] of Object.entries({
+    'auth-name': 'Vecina', 'auth-portal': '1', 'auth-piso': '2', 'auth-street': 'Calle Uno 1',
+    'auth-city': 'Madrid', 'auth-postal': '', 'auth-country': 'España', 'auth-pass': 'password'
+  })) document.getElementById(id).value = value;
+  await context.handleAuthSubmit({ preventDefault() {} });
+  assert.equal(calls.some(call => call[0] === 'signUp'), false);
+  assert.match(document.getElementById('auth-status').textContent, /dirección completa/);
+});
+
+test('Google login requests the El Rellano callback regardless of the starting URL', async () => {
+  const { context, calls } = setup('https://nexo.example.test/index.html');
+  await context.initAuth();
+  await context.signInWithGoogle();
+  const options = calls.find(call => call[0] === 'signInWithOAuth')[1];
+  assert.equal(options.provider, 'google');
+  assert.equal(options.options.redirectTo, 'https://rellano-nexo.netlify.app/');
 });

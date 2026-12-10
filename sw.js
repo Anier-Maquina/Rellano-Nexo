@@ -1,4 +1,4 @@
-﻿const CACHE = 'rellano-v10';
+﻿const CACHE = 'rellano-v12';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const APP_SHELL = [
   './i18n.js?v=9',
   './storage.js?v=9',
   './community.js?v=9',
+  './residence.js?v=1',
   './ads.js?v=7',
   './legal/privacidad.html',
   './legal/seguridad-datos.html',
