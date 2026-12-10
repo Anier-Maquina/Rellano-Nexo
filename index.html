@@ -11,8 +11,6 @@
   <link rel="apple-touch-icon" href="img/icon-192.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2765051099409280"
-    crossorigin="anonymous"></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Fuente Inter -->
@@ -95,7 +93,7 @@
     .demo-ads-viewport::-webkit-scrollbar { display: none; }
     .demo-ads-track { display: flex; width: max-content; }
     .demo-ads-group { display: flex; align-items: center; gap: 12px; min-width: 100vw; padding-right: 12px; box-sizing: border-box; }
-    #nexo-services-dialog, #nexo-contact-dialog, #new-group-dialog, #contact-dialog, #ad-dialog, #ad-publish-dialog, #shopping-dialog, #share-app-dialog {
+    #nexo-services-dialog, #nexo-contact-dialog, #new-group-dialog, #contact-dialog, #ad-dialog, #ad-publish-dialog, #shopping-dialog {
       width: min(42rem, calc(100% - 2rem));
       max-height: calc(100dvh - 2rem);
       margin: auto;
@@ -119,7 +117,7 @@
       overflow: auto;
       background: #f1f5f9;
     }
-    #nexo-services-dialog::backdrop, #nexo-contact-dialog::backdrop, #new-group-dialog::backdrop, #contact-dialog::backdrop, #ad-dialog::backdrop, #ad-publish-dialog::backdrop, #shopping-dialog::backdrop, #share-app-dialog::backdrop, #storage-dialog::backdrop {
+    #nexo-services-dialog::backdrop, #nexo-contact-dialog::backdrop, #new-group-dialog::backdrop, #contact-dialog::backdrop, #ad-dialog::backdrop, #ad-publish-dialog::backdrop, #shopping-dialog::backdrop, #storage-dialog::backdrop {
       background: rgba(15, 23, 42, .55);
     }
     @media (min-width: 768px) {
@@ -141,7 +139,7 @@
       
       <!-- Logo El Rellano -->
       <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
-        <button type="button" onclick="shareApp()" aria-label="Compartir El Rellano" class="flex items-center gap-2 shrink-0 group mr-0.5 sm:mr-2">
+        <a href="#" onclick="switchTab('inicio'); return false;" class="flex items-center gap-2 shrink-0 group mr-0.5 sm:mr-2">
           <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
             <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />
@@ -150,7 +148,7 @@
             </svg>
           </div>
           <span class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap">El Rellano</span>
-        </button>
+        </a>
         <button type="button" onclick="document.getElementById('nexo-services-dialog').showModal()" aria-label="Abrir servicios de Nexo" aria-haspopup="dialog" class="p-1.5 sm:p-2 text-brand-700 hover:bg-brand-50 rounded-xl">
           <i data-lucide="megaphone" class="w-5 h-5"></i>
         </button>
@@ -191,26 +189,7 @@
         <a href="https://nexo.serviciosgrupoada.es" class="px-1 sm:px-2 py-2 text-sm font-semibold text-slate-600 hover:text-brand-700 hover:bg-slate-100 rounded-xl transition-colors">Nexo</a>
       </div>
     </div>
-    <div class="max-w-7xl mx-auto border-t border-slate-100">
-      <div role="group" aria-label="Ámbito de publicaciones" class="w-1/2 mx-auto flex">
-        <button id="scope-community" type="button" aria-pressed="true" onclick="setFeedScope('community')" class="flex-1 min-w-0 py-2 text-xs sm:text-sm font-semibold border-b-2 border-brand-600 text-brand-700">Tu comunidad</button>
-        <button id="scope-public" type="button" aria-pressed="false" onclick="setFeedScope('public')" class="flex-1 min-w-0 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500">Público</button>
-      </div>
-    </div>
   </header>
-
-  <dialog id="share-app-dialog" aria-labelledby="share-app-title">
-    <div class="bg-white p-5 sm:p-6">
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="document.getElementById('share-app-dialog').close()" aria-label="Volver" class="p-2 -ml-2 rounded-xl hover:bg-slate-100"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
-        <h2 id="share-app-title" class="text-lg font-bold text-slate-900">Compartir El Rellano</h2>
-      </div>
-      <p class="mt-2 text-sm text-slate-600">El selector de aplicaciones no está disponible. Copia el mensaje para compartirlo.</p>
-      <textarea id="share-app-message" readonly aria-label="Mensaje para compartir" rows="4" class="mt-3 w-full p-3 border border-slate-200 rounded-xl text-sm"></textarea>
-      <button type="button" onclick="copyAppShare()" class="mt-3 px-4 py-2 bg-brand-600 text-white font-semibold text-sm rounded-xl">Copiar mensaje</button>
-      <p id="share-app-status" role="status" class="mt-2 text-sm text-slate-600"></p>
-    </div>
-  </dialog>
 
   <dialog id="shopping-dialog" aria-labelledby="shopping-title">
     <div class="bg-white p-5 sm:p-6">
@@ -483,7 +462,7 @@
 
         <!-- ==================== VISTA 1: INICIO (MURO + HISTORIAS) ==================== -->
         <div id="view-inicio" class="space-y-3">
-          <div id="feed-community-content" class="space-y-3">
+          
           <!-- Caja "Publica a tu comunidad" -->
           <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
             <div class="flex items-center gap-3">
@@ -566,11 +545,6 @@
           <div id="storage-wall" class="space-y-4"></div>
           <div id="posts-feed" class="space-y-4">
             <!-- Renderizado por JS -->
-          </div>
-          </div>
-          <div id="feed-public-content" hidden class="hidden bg-white rounded-2xl p-6 text-center border border-slate-200/70" role="status">
-            <p class="text-sm font-semibold text-slate-700">Todavía no hay publicaciones de grupos disponibles.</p>
-            <p class="mt-2 text-sm text-slate-500">Las publicaciones de tus grupos aparecerán aquí cuando estén disponibles.</p>
           </div>
         </div>
 
@@ -758,37 +732,6 @@
               <button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar cambios</button>
             </form>
             <button id="profile-logout" type="button" onclick="logoutUser()" class="mt-4 text-sm font-semibold text-coral-500">Cerrar sesión</button>
-          </section>
-          <section data-settings-section data-settings-keywords="dirección domicilio comunidad invitación administrador votación" class="bg-white rounded-2xl p-5 border border-slate-200/70">
-            <h3 class="text-lg font-bold text-slate-900">Dirección y comunidad</h3>
-            <p class="mt-1 text-xs text-slate-500">Indica la dirección del edificio. Para una comunidad existente necesitarás su invitación.</p>
-            <form id="residence-form" onsubmit="saveResidence(event)" class="space-y-3 mt-4">
-              <label class="block text-sm font-semibold">Calle y número
-                <input id="residence-street" required maxlength="150" autocomplete="address-line1" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
-              </label>
-              <label class="block text-sm font-semibold">Localidad
-                <input id="residence-city" required maxlength="100" autocomplete="address-level2" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
-              </label>
-              <div class="grid grid-cols-2 gap-3">
-                <label class="block text-sm font-semibold">Código postal
-                  <input id="residence-postal" required maxlength="20" autocomplete="postal-code" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
-                </label>
-                <label class="block text-sm font-semibold">País
-                  <input id="residence-country" required maxlength="100" autocomplete="country-name" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
-                </label>
-              </div>
-              <button type="button" id="residence-check" onclick="checkResidence()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl">Comprobar dirección</button>
-              <div id="residence-join" class="hidden">
-                <label class="block text-sm font-semibold">Código de invitación
-                  <input id="residence-invitation" maxlength="64" autocomplete="off" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
-                </label>
-                <p class="mt-1 text-xs text-slate-500">No lo necesitas si ya perteneces a esta comunidad.</p>
-              </div>
-              <button id="residence-submit" type="submit" disabled class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar dirección</button>
-              <p id="residence-status" role="status" aria-live="polite" class="text-sm text-slate-600"></p>
-            </form>
-            <div id="residence-details" class="mt-4 space-y-3"></div>
-            <div id="residence-election" class="mt-4 space-y-3"></div>
           </section>
           <section data-settings-section data-settings-keywords="bloqueados bloqueo privacidad seguridad" class="bg-white rounded-2xl p-5 border border-slate-200/70">
             <h3 class="text-lg font-bold text-slate-900">Usuarios bloqueados</h3>
@@ -1024,7 +967,7 @@
 
   <!-- ==================== MODAL 1: INICIAR SESIÓN / CREAR CUENTA ==================== -->
   <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 shadow-2xl animate-fade-in relative">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in relative">
       <div class="flex items-center gap-2.5 mb-4">
         <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white">
           <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1066,23 +1009,6 @@
               <input type="text" id="auth-piso" maxlength="20" placeholder="Ej. 3ºB" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-brand-500" />
             </div>
           </div>
-          <div class="space-y-2">
-              <label class="block text-xs font-semibold">Calle y número
-                <input id="auth-street" maxlength="150" autocomplete="address-line1" class="block w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal" />
-              </label>
-              <label class="block text-xs font-semibold">Localidad
-                <input id="auth-city" maxlength="100" autocomplete="address-level2" class="block w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal" />
-              </label>
-              <div class="grid grid-cols-2 gap-3">
-                <label class="block text-xs font-semibold">Código postal
-                  <input id="auth-postal" maxlength="20" autocomplete="postal-code" class="block w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal" />
-                </label>
-                <label class="block text-xs font-semibold">País
-                  <input id="auth-country" maxlength="100" autocomplete="country-name" class="block w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal" />
-                </label>
-              </div>
-              <p class="text-xs text-slate-500">Tras confirmar tu cuenta, completa el acceso a tu comunidad en Ajustes.</p>
-          </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
@@ -1105,26 +1031,14 @@
   </div>
 
   <div id="google-profile-modal" role="dialog" aria-modal="true" aria-labelledby="google-profile-heading" class="hidden fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4">
-    <form onsubmit="completeGoogleProfile(event)" class="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 shadow-2xl space-y-3">
+    <form onsubmit="completeGoogleProfile(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3">
       <h2 id="google-profile-heading" class="text-lg font-bold text-slate-900">Completa tu perfil</h2>
-      <p class="text-sm text-slate-600">Indica tu portal, piso y dirección para terminar el registro con Google.</p>
+      <p class="text-sm text-slate-600">Indica tu portal y piso para terminar el registro con Google.</p>
       <label class="block text-sm font-semibold">Portal
         <input id="google-portal" required maxlength="20" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
       </label>
       <label class="block text-sm font-semibold">Piso
         <input id="google-piso" required maxlength="20" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
-      </label>
-      <label class="block text-sm font-semibold">Calle y número
-        <input id="google-street" required maxlength="150" autocomplete="address-line1" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
-      </label>
-      <label class="block text-sm font-semibold">Localidad
-        <input id="google-city" required maxlength="100" autocomplete="address-level2" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
-      </label>
-      <label class="block text-sm font-semibold">Código postal
-        <input id="google-postal" required maxlength="20" autocomplete="postal-code" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
-      </label>
-      <label class="block text-sm font-semibold">País
-        <input id="google-country" required maxlength="100" autocomplete="country-name" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-normal" />
       </label>
       <p id="google-profile-error" role="alert" class="text-sm text-coral-500"></p>
       <button id="google-profile-submit" type="submit" class="w-full py-2.5 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar y continuar</button>
@@ -1212,44 +1126,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="i18n.js?v=9"></script>
   <script>
-    const appShareText = 'Únete a El Rellano. Una nueva red social para vecinos y amigos.';
-    const appShareUrl = 'https://rellano-nexo.netlify.app';
-
-    async function shareApp() {
-      if (navigator.share) {
-        try {
-          await navigator.share({ text: appShareText, url: appShareUrl });
-          return;
-        } catch (error) {
-          if (error.name === 'AbortError') return;
-          console.error('No se pudo abrir el selector para compartir:', error);
-        }
-      }
-      document.getElementById('share-app-message').value = `${appShareText}\n${appShareUrl}`;
-      document.getElementById('share-app-status').textContent = '';
-      document.getElementById('share-app-dialog').showModal();
-    }
-
-    async function copyAppShare() {
-      const message = document.getElementById('share-app-message');
-      const status = document.getElementById('share-app-status');
-      if (!navigator.clipboard || !navigator.clipboard.writeText) {
-        message.focus();
-        message.select();
-        status.textContent = 'Selecciona y copia el mensaje manualmente.';
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(message.value);
-        status.textContent = 'Mensaje copiado.';
-      } catch (error) {
-        console.error('No se pudo copiar el mensaje:', error);
-        message.focus();
-        message.select();
-        status.textContent = 'No se pudo copiar. Copia el mensaje seleccionado manualmente.';
-      }
-    }
-
     // Estado inicial de la aplicación
     const state = {
       currentUser: {
@@ -1261,7 +1137,6 @@
         bio: ''
       },
       activeTab: 'inicio',
-      feedScope: 'community',
       searchQuery: '',
       composerImage: '',
       composerColor: '',
@@ -2296,7 +2171,7 @@
       document.getElementById('profile-name').value = state.currentUser.name;
       document.getElementById('profile-bio').value = state.currentUser.bio || '';
       document.getElementById('profile-notifications').checked = state.notificationsEnabled;
-      document.querySelectorAll('#view-ajustes form[onsubmit="saveProfile(event)"] input, #view-ajustes form[onsubmit="saveProfile(event)"] textarea, #view-ajustes form[onsubmit="saveProfile(event)"] button').forEach(element => { element.disabled = !loggedIn; });
+      document.querySelectorAll('#view-ajustes form input, #view-ajustes form textarea, #view-ajustes form button').forEach(element => { element.disabled = !loggedIn; });
       document.getElementById('profile-login').classList.toggle('hidden', loggedIn);
       document.getElementById('profile-logout').classList.toggle('hidden', !loggedIn);
     }
@@ -2357,27 +2232,8 @@
       if (tabName === 'comunidad') renderCommunity();
       if (tabName === 'social' && typeof refreshSocial === 'function') refreshSocial();
       document.querySelector('#app-shell > header').classList.toggle('hidden', tabName === 'social');
-      if (tabName === 'ajustes') {
-        renderProfile();
-        if (typeof refreshResidence === 'function') refreshResidence();
-      }
+      if (tabName === 'ajustes') renderProfile();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function setFeedScope(scope) {
-      if (!['community', 'public'].includes(scope)) return;
-      state.feedScope = scope;
-      ['community', 'public'].forEach(name => {
-        const selected = name === scope;
-        const button = document.getElementById('scope-' + name);
-        button.setAttribute('aria-pressed', String(selected));
-        button.className = 'flex-1 min-w-0 py-2 text-xs sm:text-sm font-semibold border-b-2 '
-          + (selected ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500');
-        const content = document.getElementById('feed-' + name + '-content');
-        content.hidden = !selected;
-        content.classList.toggle('hidden', !selected);
-      });
-      switchTab('inicio');
     }
 
     // Búsqueda en tiempo real
@@ -3012,7 +2868,6 @@
           isLoggedIn: true,
           bio: ''
         };
-        state.residenceDraft = metadata.rellano_address_draft || null;
         document.getElementById('auth-pass').value = '';
         setPasswordVisibility(false);
         document.getElementById('auth-modal').classList.add('hidden');
@@ -3022,7 +2877,6 @@
         renderAll();
         if (typeof initSharedStorage === 'function') initSharedStorage();
         if (typeof initCommunity === 'function') initCommunity();
-        if (typeof refreshResidence === 'function') refreshResidence();
         if (typeof initPaidAds === 'function') initPaidAds();
         if (state.activeTab === 'ajustes') renderProfile();
       } catch (error) {
@@ -3120,7 +2974,7 @@
       try {
         const { error } = await authClient.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: 'https://rellano-nexo.netlify.app/' }
+          options: { redirectTo: location.origin + location.pathname }
         });
         if (error) throw error;
       } catch (error) {
@@ -3134,10 +2988,9 @@
       event.preventDefault();
       const portal = document.getElementById('google-portal').value.trim();
       const piso = document.getElementById('google-piso').value.trim();
-      const address = readRegistrationAddress('google');
       const errorElement = document.getElementById('google-profile-error');
-      if (!portal || !piso || !validRegistrationAddress(address)) {
-        errorElement.textContent = 'Indica tu portal, piso y dirección completa.';
+      if (!portal || !piso) {
+        errorElement.textContent = 'Indica tu portal y piso.';
         return;
       }
       const submit = document.getElementById('google-profile-submit');
@@ -3146,7 +2999,7 @@
       logout.disabled = true;
       errorElement.textContent = '';
       try {
-        const { error } = await authClient.auth.updateUser({ data: { portal, piso, tipo_cuenta: 'vecino', origen: 'rellano', rellano_address_draft: address } });
+        const { error } = await authClient.auth.updateUser({ data: { portal, piso, tipo_cuenta: 'vecino', origen: 'rellano' } });
         if (error) throw error;
         await verifySession();
       } catch (error) {
@@ -3213,7 +3066,6 @@
       document.getElementById('auth-name').required = isSignup;
       document.getElementById('auth-portal').required = isSignup;
       document.getElementById('auth-piso').required = isSignup;
-      ['street', 'city', 'postal', 'country'].forEach(field => { document.getElementById('auth-' + field).required = isSignup; });
       showAuthStatus('');
       document.getElementById('auth-modal-title').textContent = isSignup ? 'Crear Cuenta Vecinal' : 'Iniciar Sesión en El Rellano';
       document.getElementById('signup-name-field').classList.toggle('hidden', !isSignup);
@@ -3227,17 +3079,6 @@
         : 'py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all';
     }
 
-    function readRegistrationAddress(prefix) {
-      return Object.fromEntries(['street', 'city', 'postal', 'country'].map(field =>
-        [field, document.getElementById(prefix + '-' + field).value.trim()]));
-    }
-
-    function validRegistrationAddress(address) {
-      return Boolean(address.street && address.city && address.postal && address.country.length >= 2
-        && address.street.length <= 150 && address.city.length <= 100
-        && address.postal.length <= 20 && address.country.length <= 100);
-    }
-
     async function handleAuthSubmit(e) {
       e.preventDefault();
       if (!authClient) {
@@ -3249,9 +3090,8 @@
       const name = document.getElementById('auth-name').value.trim();
       const portal = document.getElementById('auth-portal').value.trim();
       const piso = document.getElementById('auth-piso').value.trim();
-      const address = readRegistrationAddress('auth');
-      if (authMode === 'signup' && (!name || !portal || !piso || !validRegistrationAddress(address))) {
-        showAuthStatus('Para registrarte indica tu nombre, portal, piso y dirección completa.');
+      if (authMode === 'signup' && (!name || !portal || !piso)) {
+        showAuthStatus('Para registrarte como vecino indica tu nombre, portal y piso.');
         return;
       }
       if (authMode === 'signup' && password.length < 8) {
@@ -3268,7 +3108,7 @@
             password,
             options: {
               emailRedirectTo: new URL('?rellano_confirm=signup', location.origin + location.pathname).href,
-              data: { full_name: `${name} (Portal ${portal}, ${piso})`, tipo_cuenta: 'vecino', portal, piso, origen: 'rellano', rellano_address_draft: address }
+              data: { full_name: `${name} (Portal ${portal}, ${piso})`, tipo_cuenta: 'vecino', portal, piso, origen: 'rellano' }
             }
           })
           : await authClient.auth.signInWithPassword({ email, password });
@@ -3337,7 +3177,6 @@
   </script>
   <script src="storage.js?v=9" onerror="document.getElementById('storage-open').disabled = true; document.getElementById('storage-wall').textContent = 'No se pudo cargar el trastero. Recarga la página.'"></script>
   <script src="community.js?v=9" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
-  <script src="residence.js?v=1" onerror="document.getElementById('residence-status').textContent = 'No se pudo cargar la gestión de comunidad. Recarga la página.'"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(error => console.error('Service worker no registrado:', error)));
