@@ -1,11 +1,11 @@
-const CACHE = 'rellano-v34';
+const CACHE = 'rellano-v35';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './src/core/i18n.js?v=3',
   './src/core/app.js?v=3',
-  './src/auth/authentication.js?v=2',
+  './src/auth/authentication.js?v=3',
   './src/social/feed.js?v=2',
   './src/monetization/amazon-shopping.js?v=1',
   './src/monetization/nexo-services.js?v=1',

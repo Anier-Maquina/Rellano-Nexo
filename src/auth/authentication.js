@@ -161,7 +161,7 @@
       try {
         const { error } = await authClient.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://rellano-nexo.netlify.app/' }
+          options: { redirectTo: /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : 'https://rellano-nexo.netlify.app/' }
         });
         if (error) throw error;
       } catch (error) {

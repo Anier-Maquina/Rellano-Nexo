@@ -112,5 +112,5 @@ test('Google login returns to the app URL it started from', async () => {
   await context.signInWithGoogle();
   const options = calls.find(call => call[0] === 'signInWithOAuth')[1];
   assert.equal(options.provider, 'google');
-  assert.equal(options.options.redirectTo, 'https://nexo.example.test/index.html');
+  assert.equal(options.options.redirectTo, 'https://nexo.example.test/');
 });
