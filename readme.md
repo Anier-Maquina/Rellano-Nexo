@@ -206,6 +206,19 @@ documento del tablón y de la lista; los documentos enviados siguen disponibles
 en los chats y se conservan en el almacenamiento. El administrador de una
 comunidad gestiona su código y las votaciones descritas arriba; el administrador
 de un grupo solo gestiona sus solicitudes.
+Para enviar fotos, vídeos, documentos, ubicaciones, contactos y notas de voz por mensaje ejecuta
+[`mensajes_adjuntos_efimeros_migracion.sql`](mensajes_adjuntos_efimeros_migracion.sql)
+(después de las migraciones de comunidad, documentos y moderación). El archivo
+se guarda en un bucket privado; cuando el destinatario abre una foto, vídeo o documento se descarga en su
+dispositivo, se borra del almacenamiento y la burbuja muestra el aviso «Por
+seguridad, esto se descargó en su móvil y no existe registro en la web.». El botón del micrófono graba
+la nota de voz, la sube y la envía al chat; el destinatario la escucha desde el servidor sin borrarla.
+Las fotos y vídeos sin abrir y las notas de voz caducan a los 7 días: la app los borra al abrirse y,
+para que ocurra también con la app cerrada, ejecuta
+[`mensajes_caducidad_servidor_migracion.sql`](mensajes_caducidad_servidor_migracion.sql) (antes guarda en Vault
+los secretos `rellano_project_url` y `rellano_service_role_key`, como indica el archivo): una tarea de
+pg_cron cada 30 minutos pide a la API de Storage que borre los archivos. Los adjuntos solo funcionan en
+chats reales.
 El trastero
 añade categoría, filtros y estado (disponible, reservado, vendido); contactar
 con el vendedor abre el chat interno.

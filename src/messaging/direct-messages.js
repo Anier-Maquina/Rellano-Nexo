@@ -41,7 +41,7 @@ function mergeMessages(rows, notify) {
     community.messageIds.add(row.id);
     const mine = row.sender_id === me;
     const chat = ensureDirectChat(mine ? row.recipient_id : row.sender_id);
-    chat.messages.push({ from: mine ? 'me' : 'them', sender: mine ? state.currentUser.name : chat.name, text: row.body, timestamp: Date.parse(row.created_at), remoteMessageId: row.id, ...(row.document_id ? { type: 'community-document', documentId: row.document_id } : {}) });
+    chat.messages.push({ from: mine ? 'me' : 'them', sender: mine ? state.currentUser.name : chat.name, text: row.body, timestamp: Date.parse(row.created_at), remoteMessageId: row.id, ...(row.document_id ? { type: 'community-document', documentId: row.document_id } : {}), ...(row.attachment_kind ? { type: 'ephemeral', kind: row.attachment_kind, fileName: row.attachment_name, mime: row.attachment_mime, size: row.attachment_size, path: row.attachment_path, data: row.attachment_data, openedAt: row.attachment_opened_at, expiredAt: row.attachment_expired_at } : {}) });
     if (!mine && !row.read_at) {
       chat.unread = (chat.unread || 0) + 1;
       chat.hasUnreadDb = true;
@@ -71,7 +71,7 @@ function refreshMessages() {
     try {
       await refreshBlockRelations();
       const revision = community.blockRevision;
-      let query = authClient.from('rellano_messages').select('id, sender_id, recipient_id, body, created_at, read_at, document_id');
+      let query = authClient.from('rellano_messages').select('id, sender_id, recipient_id, body, created_at, read_at, document_id, attachment_kind, attachment_path, attachment_name, attachment_mime, attachment_size, attachment_data, attachment_opened_at, attachment_expired_at');
       query = community.messagesLoaded
         ? query.gt('id', community.lastMessageId).order('id', { ascending: true }).limit(200)
         : query.order('id', { ascending: false }).limit(500);
@@ -81,8 +81,9 @@ function refreshMessages() {
       const rows = community.messagesLoaded ? data : data.slice().reverse();
       const added = mergeMessages(rows, community.messagesLoaded);
       community.messagesLoaded = true;
+      const changed = await refreshAttachmentStates();
       await markActiveChatRead();
-      if (added && state.activeTab === 'mensajes') {
+      if ((added || changed) && state.activeTab === 'mensajes') {
         renderChats();
         lucide.createIcons();
       }

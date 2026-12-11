@@ -46,7 +46,8 @@
       const rows = state.chats
         .map(chat => {
           const latestMessage = chatLastMessage(chat);
-          const previewText = !latestMessage ? '' : latestMessage.type === 'voice' ? '🎤 Nota de voz'
+          const previewText = !latestMessage ? '' : latestMessage.type === 'voice' || latestMessage.kind === 'voice' ? '🎤 Nota de voz'
+            : latestMessage.type === 'ephemeral' ? '🔒 Adjunto seguro'
             : latestMessage.type === 'image' ? '📷 Foto'
             : latestMessage.type === 'file' ? `📄 ${latestMessage.name}`
             : latestMessage.text;
@@ -215,7 +216,9 @@
           ? 'bg-brand-600 border-brand-600 text-white'
           : `${activeChat.isGroup ? participantColor.bubble : 'bg-white border-slate-200'} text-slate-800`;
         const timeColor = isMine ? 'text-white' : 'text-slate-400';
-        const body = m.type === 'community-document'
+        const body = m.type === 'ephemeral'
+          ? ephemeralBody(m, isMine, senderName)
+          : m.type === 'community-document'
           ? `<button type="button" data-community-document="${escapeHtml(m.documentId)}" class="mt-1 flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2 text-left"><i data-lucide="file-text" class="w-5 h-5 shrink-0"></i><span translate="no" class="text-sm font-medium break-words">${escapeHtml(m.text)}</span></button>`
           : m.type === 'voice'
           ? `<div class="mt-1 flex items-center gap-2"><i data-lucide="mic" class="w-4 h-4 shrink-0"></i><audio controls preload="metadata" src="${escapeHtml(m.audioUrl)}" aria-label="Nota de voz de ${escapeHtml(senderName)}" class="h-9 w-full min-w-0"></audio></div><p class="mt-0.5 text-[11px] opacity-80">Nota de voz · ${escapeHtml(formatVoiceDuration(m.duration))}</p>`
@@ -224,17 +227,31 @@
             : m.type === 'file'
               ? `<div class="mt-1 flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2"><i data-lucide="file-text" class="w-5 h-5 shrink-0"></i><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(m.name)}</p><p class="text-[11px] opacity-80">${escapeHtml(m.size || '')}</p></div></div>`
               : `<p translate="no" class="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed">${escapeHtml(m.text)}</p>`;
+        const notice = m.type === 'ephemeral' && m.openedAt
+          ? `<p role="status" class="w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800 shadow-sm">${escapeHtml(ephemeralNotice)}</p>`
+          : '';
+        const openWrap = notice ? `<div class="flex max-w-[88%] sm:max-w-[75%] min-w-[35%] flex-col gap-1">${notice}` : '';
+        const closeWrap = notice ? '</div>' : '';
+        const articleWidth = notice ? 'w-full' : 'max-w-[88%] sm:max-w-[75%] min-w-[35%]';
         return `
           ${dayDivider}
           <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
-            <article class="max-w-[88%] sm:max-w-[75%] min-w-[35%] ${m.type === 'voice' ? 'w-[88%] sm:w-80' : ''} rounded-2xl border px-3.5 py-2 shadow-sm ${bubbleColor} ${isMine ? 'rounded-br-md' : 'rounded-bl-md'}">
+            ${openWrap}
+            <article class="${articleWidth} ${m.type === 'voice' || m.kind === 'voice' ? 'w-[88%] sm:w-80' : ''} rounded-2xl border px-3.5 py-2 shadow-sm ${bubbleColor} ${isMine ? 'rounded-br-md' : 'rounded-bl-md'}">
               <p translate="no" class="text-[11px] font-bold ${isMine ? 'text-white' : activeChat.isGroup ? participantColor.name : 'text-brand-700'}">${escapeHtml(senderName)}</p>
               ${body}
               <time ${sentDate ? `datetime="${sentDate.toISOString()}"` : ''} class="mt-1 block text-right text-[10px] ${timeColor}">${escapeHtml(time)}${isMine ? ' ✓✓' : ''}</time>
             </article>
+            ${closeWrap}
           </div>
         `;
       }).join('');
+      chatMessages.querySelectorAll('[data-ephemeral]').forEach(button => {
+        button.addEventListener('click', () => openEphemeralAttachment(Number(button.dataset.ephemeral)));
+      });
+      chatMessages.querySelectorAll('[data-voice-load]').forEach(button => {
+        button.addEventListener('click', () => loadVoiceNote(Number(button.dataset.voiceLoad)));
+      });
       chatMessages.querySelectorAll('[data-community-document]').forEach(button => {
         button.addEventListener('click', () => openCommunityChatDocument(button.dataset.communityDocument));
       });
@@ -243,6 +260,23 @@
       chatInput.setAttribute('aria-label', activeChat.isGroup ? 'Escribe un mensaje al grupo vecinal' : 'Escribe un mensaje');
       chatMessages.scrollTop = chatMessages.scrollHeight;
       updateComposerButtons();
+    }
+
+    function ephemeralBody(m, isMine, senderName) {
+      const labels = { photo: ['image', 'Foto'], video: ['video', 'Vídeo'], document: ['file-text', 'Documento'], location: ['map-pin', 'Ubicación'], contact: ['user', 'Contacto'], voice: ['mic', 'Nota de voz'] };
+      const [icon, label] = labels[m.kind] || ['paperclip', 'Adjunto'];
+      const box = text => `<div class="mt-1 flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2"><i data-lucide="${icon}" class="w-5 h-5 shrink-0"></i><span class="min-w-0 text-sm italic">${text}</span></div>`;
+      if (m.expiredAt) return box(`${label} caducad${m.kind === 'video' ? 'o' : 'a'}: se eliminó del servidor a los 7 días`);
+      if (m.kind === 'voice') {
+        const duration = m.data && Number.isFinite(Number(m.data.duration)) ? ` · ${escapeHtml(formatVoiceDuration(Number(m.data.duration)))}` : '';
+        const hint = `<p class="mt-0.5 text-[11px] opacity-80">Nota de voz${duration} · se elimina a los 7 días</p>`;
+        if (m.audioUrl) return `<div class="mt-1 flex items-center gap-2"><i data-lucide="mic" class="w-4 h-4 shrink-0"></i><audio controls preload="metadata" src="${escapeHtml(m.audioUrl)}" aria-label="Nota de voz de ${escapeHtml(senderName)}" class="h-9 w-full min-w-0"></audio></div>${hint}`;
+        return `<button type="button" data-voice-load="${escapeHtml(m.remoteMessageId)}" class="mt-1 flex w-full items-center gap-2 rounded-xl bg-black/10 px-3 py-2 text-left"><i data-lucide="play" class="w-5 h-5 shrink-0"></i><span class="min-w-0 text-sm font-medium">Cargar nota de voz</span></button>${hint}`;
+      }
+      if (m.openedAt) return box(`${label} descargado y eliminado del servidor`);
+      const name = m.fileName ? `<span translate="no" class="block text-[11px] opacity-80 break-words">${escapeHtml(m.fileName)}</span>` : '';
+      if (isMine) return box(`${label} enviado · pendiente de abrir${name}`);
+      return `<button type="button" data-ephemeral="${escapeHtml(m.remoteMessageId)}" class="mt-1 flex w-full items-center gap-2 rounded-xl bg-black/10 px-3 py-2 text-left"><i data-lucide="${icon}" class="w-5 h-5 shrink-0"></i><span class="min-w-0 text-sm font-medium">Abrir ${label.toLowerCase()} y descargarlo${name}</span></button>`;
     }
 
     function updateComposerButtons() {
@@ -287,11 +321,14 @@
       simulateNeighborReply(chat, state.currentUser.id);
     }
 
+    let contactShareChat = null;
+
     function pickChatFile(kind) {
       closeChatMenus();
       if (!requireDemoLogin()) return;
       const input = document.getElementById('chat-file-input');
-      input.accept = kind === 'gallery' ? 'image/*,video/*' : '*/*';
+      const remote = !!activeChatObj()?.remoteId;
+      input.accept = kind === 'gallery' ? 'image/*,video/*' : remote ? '.pdf,.docx,.xlsx,.pptx,.txt' : '*/*';
       input.dataset.kind = kind;
       input.click();
     }
@@ -301,6 +338,10 @@
       const chat = activeChatObj();
       input.value = '';
       if (!file || !chat || !requireDemoLogin()) return;
+      if (chat.remoteId) {
+        sendDirectFile(chat, file);
+        return;
+      }
       if (file.type.startsWith('image/')) {
         sendOwnMessage(chat, { type: 'image', url: URL.createObjectURL(file), name: file.name });
       } else {
@@ -312,20 +353,25 @@
     function shareChatLocation() {
       closeChatMenus();
       const chat = activeChatObj();
-      if (chat && requireDemoLogin()) sendOwnMessage(chat, { text: '📍 Ubicación compartida: Portal de la comunidad' });
+      if (!chat || !requireDemoLogin()) return;
+      if (chat.remoteId) sendDirectLocation(chat);
+      else sendOwnMessage(chat, { text: '📍 Ubicación compartida: Portal de la comunidad' });
     }
 
     function shareChatContact() {
       closeChatMenus();
       const chat = activeChatObj();
-      if (chat && requireDemoLogin()) {
-        const n = state.neighbors[0];
-        if (!n) {
-          showToast('Aún no tienes amigos para compartir');
-          return;
-        }
-        sendOwnMessage(chat, { text: `👤 Contacto: ${n.name}` });
+      if (!chat || !requireDemoLogin()) return;
+      if (!state.neighbors.length) {
+        showToast('Aún no tienes amigos para compartir');
+        return;
       }
+      if (chat.remoteId) {
+        contactShareChat = chat;
+        openContactDialog(true);
+        return;
+      }
+      sendOwnMessage(chat, { text: `👤 Contacto: ${state.neighbors[0].name}` });
     }
 
     function toggleChatSearch(open) {
@@ -512,8 +558,9 @@
       showToast(`Grupo “${name}” creado`);
     }
 
-    function openContactDialog() {
+    function openContactDialog(sharing = false) {
       if (!requireDemoLogin()) return;
+      if (sharing !== true) contactShareChat = null;
       const search = document.getElementById('contact-search');
       search.value = '';
       renderContactList('');
@@ -539,6 +586,12 @@
         btn.append(img, text);
         btn.onclick = () => {
           document.getElementById('contact-dialog').close();
+          if (contactShareChat) {
+            const target = contactShareChat;
+            contactShareChat = null;
+            sendDirectContact(target, n);
+            return;
+          }
           openDirectChat(n.remoteId, n.name);
         };
         return btn;
@@ -646,10 +699,6 @@
         return;
       }
       if (!requireDemoLogin()) return;
-      if (activeChatObj()?.remoteId) {
-        showToast('Los mensajes reales solo admiten texto por ahora');
-        return;
-      }
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
         showToast('Tu navegador no permite grabar notas de voz');
         return;
@@ -675,11 +724,16 @@
           showToast('La nota de voz es demasiado corta');
           return;
         }
+        const blob = new Blob(chunks, { type: mimeType });
+        if (chat.remoteId) {
+          sendDirectVoice(chat, blob, mimeType, duration);
+          return;
+        }
         chat.messages.push({
           from: 'me',
           sender: state.currentUser.name,
           type: 'voice',
-          audioUrl: URL.createObjectURL(new Blob(chunks, { type: mimeType })),
+          audioUrl: URL.createObjectURL(blob),
           duration,
           timestamp: Date.now()
         });

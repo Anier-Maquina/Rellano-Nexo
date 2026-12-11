@@ -1,4 +1,4 @@
-const CACHE = 'rellano-v27';
+const CACHE = 'rellano-v31';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,11 +10,12 @@ const APP_SHELL = [
   './src/monetization/amazon-shopping.js?v=1',
   './src/monetization/nexo-services.js?v=1',
   './src/monetization/carousel.js?v=1',
-  './src/messaging/chat-ui.js?v=1',
+  './src/messaging/chat-ui.js?v=4',
   './src/monetization/shared-storage.js?v=1',
   './src/social/community-state.js?v=1',
   './src/social/social.js?v=6',
-  './src/messaging/direct-messages.js?v=1',
+  './src/messaging/direct-messages.js?v=4',
+  './src/messaging/attachments.js?v=4',
   './src/community/board.js?v=1',
   './src/community/residence.js?v=2',
   './src/monetization/business-ads.js?v=1',
@@ -51,7 +52,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  // Los datos y la autenticación de Supabase y Stripe nunca se guardan en caché.
+  // Los datos y la autenticaciï¿½n de Supabase y Stripe nunca se guardan en cachï¿½.
   if (/supabase\.(co|in)$/.test(url.hostname) || url.hostname.endsWith('stripe.com')) return;
 
   if (request.mode === 'navigate') {
