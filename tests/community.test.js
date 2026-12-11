@@ -17,6 +17,7 @@ function setup() {
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children = children; }
     setAttribute() {}
+    removeAttribute() {}
     addEventListener(event, callback) { this[event] = callback; }
     reset() {}
   }
@@ -97,11 +98,13 @@ test('only group administrators see and can respond to pending requests', () => 
   community.profiles.set('neighbor', { display_name: 'Vecina' });
   groups.groups = [{ id: 'group', owner_id: 'me', name: 'Lectura', description: 'Libros' }];
   groups.members = [{ group_id: 'group', user_id: 'neighbor', status: 'pending' }];
+  groups.mineOnly = true;
   context.renderInterestGroups();
   const adminCard = document.getElementById('interest-groups').children[0];
   const request = adminCard.children.find(child => child.children.some(item => item.textContent === 'Aceptar'));
   assert.ok(request);
   assert.ok(request.children.some(item => item.textContent === 'Rechazar'));
+  groups.mineOnly = false;
   context.state.currentUser.id = 'neighbor';
   context.renderInterestGroups();
   const memberCard = document.getElementById('interest-groups').children[0];
@@ -109,14 +112,50 @@ test('only group administrators see and can respond to pending requests', () => 
   assert.ok(!memberCard.children.some(child => child.textContent === 'Solicitudes de entrada'));
 });
 
+test('group panel: non-members can view or join, only approved members can post, admin sets privacy', () => {
+  const { context, document, calls } = setup();
+  const groups = vm.runInContext('interestGroups', context);
+  const detail = vm.runInContext('groupDetail', context);
+  groups.groups = [{ id: 'group', owner_id: 'owner', name: 'Lectura', description: 'Libros', is_private: true }];
+  groups.members = [];
+  detail.id = 'group';
+  context.renderInterestGroups();
+  const labels = () => document.getElementById('group-detail-actions').children.map(button => button.textContent);
+  assert.deepEqual(labels(), ['Ver grupo', 'Unirse al grupo']);
+  assert.equal(document.getElementById('group-composer-submit').disabled, true);
+  detail.viewing = true;
+  context.renderGroupDetail();
+  assert.match(document.getElementById('group-detail-body').children[0].textContent, /privado/);
+
+  groups.members = [{ group_id: 'group', user_id: 'me', status: 'pending' }];
+  context.renderGroupDetail();
+  assert.equal(document.getElementById('group-detail-actions').children[1].disabled, true);
+  assert.equal(document.getElementById('group-composer-submit').disabled, true);
+
+  groups.members = [{ group_id: 'group', user_id: 'me', status: 'accepted' }];
+  context.renderGroupDetail();
+  assert.equal(document.getElementById('group-composer-submit').disabled, false);
+  assert.deepEqual(labels(), []);
+
+  groups.groups[0].owner_id = 'me';
+  context.renderGroupDetail();
+  assert.deepEqual(labels(), ['Hacer público']);
+});
+
 test('group creation and responses call the corresponding authenticated actions', async () => {
   const { context, document, calls } = setup();
+  const groups = vm.runInContext('interestGroups', context);
   context.authClient.from = () => ({
     select() { return this; }, order() { return this; }, async limit() { return { data: [], error: null }; }
   });
 
   document.getElementById('interest-name').value = 'Lectura';
   document.getElementById('interest-description').value = 'Compartir libros';
+  groups.photo = 'data:image/jpeg;base64,AAAA';
+  await context.createInterestGroup({ preventDefault() {} });
+  assert.equal(calls[0].args.p_photo, 'data:image/jpeg;base64,AAAA');
+  assert.equal(groups.photo, null);
+  calls.length = 0;
   await context.createInterestGroup({ preventDefault() {} });
   await context.respondInterestGroup('group', 'neighbor', false);
   assert.equal(calls[0].name, 'rellano_create_interest_group');
@@ -125,7 +164,7 @@ test('group creation and responses call the corresponding authenticated actions'
   assert.equal(calls[1].args.p_accept, false);
 });
 
-test('residence must be checked before joining and invalid invitations remain errors', async () => {
+test('residence must be checked before requesting access and invalid invitations remain errors', async () => {
   const { context, document, calls } = setup();
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'community', 'residence.js'), 'utf8'), context);
   document.getElementById('residence-form').reportValidity = () => true;
@@ -135,7 +174,7 @@ test('residence must be checked before joining and invalid invitations remain er
   context.authClient.rpc = async (name, args) => {
     calls.push({ name, args });
     if (name === 'rellano_find_building') return { data: true, error: null };
-    if (name === 'rellano_set_residence') return { error: { message: 'Código de invitación incorrecto' } };
+    if (name === 'rellano_request_residence') return { error: { message: 'Código de invitación incorrecto' } };
     throw new Error('RPC inesperada');
   };
   await context.saveResidence({ preventDefault() {} });
@@ -143,7 +182,7 @@ test('residence must be checked before joining and invalid invitations remain er
   await context.checkResidence();
   document.getElementById('residence-invitation').value = 'bad';
   await context.saveResidence({ preventDefault() {} });
-  assert.equal(calls[1].args.p_action, 'join');
+  assert.equal(calls[1].name, 'rellano_request_residence');
   assert.equal(calls[1].args.p_invitation, 'bad');
   assert.equal(document.getElementById('residence-status').textContent, 'Código de invitación incorrecto');
 });

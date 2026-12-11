@@ -4,10 +4,12 @@ Al tocar el logo o el nombre se abre el selector nativo para compartir la app.
 Si el navegador no lo admite, se ofrece el mensaje y el enlace para copiarlos;
 el panel alternativo se puede cerrar con «Volver».
 
-La barra del inicio permite seleccionar «Tu comunidad» o «Público». El apartado
-«Público» está vacío porque aún no hay publicaciones asociadas a grupos. El
-filtro real por comunidad todavía no está implementado: el contenido existente
-puede ser global o de demostración y los botones no filtran las demás secciones.
+La barra del inicio permite seleccionar «Tu comunidad» o «Público». «Público»
+consulta las publicaciones abiertas de cualquier comunidad y permite solicitar
+amistad con sus autores; el botón de grupos lleva al catálogo compartido. Se
+muestran las 50 publicaciones más recientes. El feed de «Tu comunidad» conserva
+contenido de demostración; el feed privado de Supabase protege las publicaciones
+reales por pertenencia, pero aún no está conectado a ese compositor.
 
 La página carga el script de Google AdSense al abrirse, también antes de iniciar
 sesión. Antes de publicar, revisa la configuración de privacidad y los requisitos
@@ -91,18 +93,29 @@ Las cuentas anteriores pueden completar su dirección en Ajustes.
 La coincidencia exige calle y número, localidad, código postal y país iguales,
 ignorando mayúsculas y espacios repetidos. No corrige abreviaturas ni verifica
 que el usuario resida en el edificio. Si no existe comunidad, el usuario puede
-crearla y se convierte en administrador. Si existe, necesita el código privado
-del administrador; solo este puede consultar el código vigente. La dirección
-introducida y el código no demuestran la identidad ni la residencia.
+crearla y se convierte en administrador. Si ya hay vecinos, necesita el código
+vigente para enviar una solicitud; los miembros reciben el aviso en Ajustes y
+solo el administrador puede aceptarla o rechazarla. La aceptación añade al
+vecino y activa su acceso a «Tu comunidad». Cada miembro tiene un código
+individual, pero solo el del administrador está activo; los demás se desactivan
+al crear la comunidad o cambiar la administración. El código y la dirección no
+demuestran la identidad ni la residencia.
 
-En Ajustes cualquier miembro puede proponer a otro miembro que no sea el
-administrador. Todos los miembros, incluido el administrador actual, deben
-aprobar; entonces el cambio y la rotación del código son automáticos. Una
-votación abierta se cancela si entra o sale un miembro; también puede cancelarla
-el proponente o el administrador. El administrador debe transferir su cargo
-antes de salir si quedan otros miembros. Si es el único, puede salir y la
-comunidad queda inactiva. La eliminación de una cuenta administradora requiere
-salir previamente de su comunidad. Las votaciones y las cuentas no verifican
+Ejecuta [`comunidad_vecinal_gobernanza_migracion.sql`](comunidad_vecinal_gobernanza_migracion.sql)
+después de `comunidades_vecinales_supabase.sql` y `feed_dual_supabase.sql`, tanto
+en instalaciones nuevas como existentes. El administrador puede aceptar o
+rechazar solicitudes. Si no registra actividad en las publicaciones o
+documentos de «Tu comunidad» durante 30 días, se abre una votación al consultar
+la gestión vecinal; un vecino propone a otro y este asume automáticamente al
+recibir votos favorables de al menos el 90 % de todos los miembros. La
+administración y el código activo se transfieren en la misma operación. La
+actividad del ámbito Público no reinicia el plazo. Una votación abierta se
+cancela si entra o sale un miembro, o si el administrador vuelve a tener
+actividad. Al instalar esta migración se inicia el contador de 30 días porque
+no hay un historial de actividad anterior; también se cancelan votaciones
+abiertas con las reglas anteriores. El administrador debe transferir su cargo antes de salir si quedan
+otros miembros. La eliminación de una cuenta administradora requiere salir
+previamente de su comunidad. Las votaciones y las cuentas no verifican
 residencia; antes de utilizar esta funcionalidad en producción hay que validar
 el despliegue, las operaciones concurrentes y la gestión de cuentas en Supabase.
 Las pruebas de base de datos `tests/residence-db.test.js` usan PGlite en memoria;
@@ -118,11 +131,14 @@ la visibilidad global del tablón y el trastero sigue aplicándose.
 Ejecuta [`feed_dual_supabase.sql`](feed_dual_supabase.sql) una sola vez después
 de `comunidad_supabase.sql` y `comunidades_vecinales_supabase.sql`. Crea la tabla
 social `rellano_feed_posts`, independiente del tablón anterior; no modifica ni
-reasigna sus publicaciones o documentos. La interfaz todavía no está conectada
-a esta tabla. La migración no está desplegada ni validada en el proyecto real.
+reasigna sus publicaciones o documentos. El ámbito Público consulta esta tabla;
+el compositor de «Tu comunidad» sigue siendo una demostración local. La
+migración no está desplegada ni validada en el proyecto real.
 
-Las publicaciones `public` son visibles, con sesión, para su autor y sus
-amistades aceptadas a uno o dos saltos, independientemente de la comunidad.
+Las publicaciones `public` son visibles, con sesión, para todos los usuarios,
+independientemente de la comunidad; los bloqueos siguen excluyendo el contenido
+de los usuarios bloqueados. Este ámbito sirve para publicaciones externas y
+para conectar con amistades fuera de la comunidad vecinal.
 Las solicitudes pendientes no cuentan. Las publicaciones `community` solo son
 visibles a miembros de la comunidad activa indicada en `community_id`: al
 cambiar de comunidad se pierde el acceso a las publicaciones privadas de la
@@ -170,7 +186,14 @@ antes de publicar la nueva interfaz, también en instalaciones existentes.
 Para los grupos de interés ejecuta además
 [`grupos_interes_supabase.sql`](grupos_interes_supabase.sql). Los grupos son
 visibles a los usuarios autenticados y su creador administra las solicitudes;
-solo él puede aceptarlas o rechazarlas. Los grupos de interés de demostración
+solo él puede aceptarlas o rechazarlas. Para adjuntar una foto al crear un grupo
+ejecuta después
+[`grupos_interes_foto_migracion.sql`](grupos_interes_foto_migracion.sql); la foto se
+reduce en el navegador a una miniatura JPEG de 128 px. Para grupos privados o
+públicos y para publicar en ellos ejecuta
+[`grupos_interes_publicaciones_migracion.sql`](grupos_interes_publicaciones_migracion.sql):
+el administrador cambia la privacidad, los grupos privados solo muestran su
+contenido a miembros aprobados y solo ellos pueden publicar. Los grupos de interés de demostración
 anteriores eran locales y no se migran. Los grupos de chat siguen siendo locales.
 Cada usuario aparece en Social tras iniciar sesión una vez. Los mensajes reales
 se consultan cada 6 s y admiten documentos de comunidad. El selector muestra los contactos aceptados con el mismo avatar

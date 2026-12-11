@@ -96,6 +96,10 @@
     #toast {
       bottom: calc(144px + env(safe-area-inset-bottom, 0px));
     }
+    .group-detail {
+      bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    .group-detail:not([hidden]) { display: flex; }
     .fixed-ads {
       height: calc(64px + env(safe-area-inset-bottom, 0px));
       padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -494,10 +498,10 @@
         <div id="view-inicio" class="space-y-3">
           <div id="feed-community-content" class="space-y-3">
           <!-- Caja "Publica a tu comunidad" -->
-          <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
+          <div class="w-full bg-white rounded-2xl p-2 shadow-xs border border-slate-200/70">
             <div class="flex items-center gap-3">
               <img id="composer-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="Tu avatar" class="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0" />
-              <button type="button" id="composer-toggle" onclick="toggleComposer()" aria-expanded="false" aria-controls="composer-panel" class="flex-1 min-w-0 text-left bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-xl px-4 py-3 text-sm text-slate-500 transition-colors">
+              <button type="button" id="composer-toggle" onclick="toggleComposer()" aria-expanded="false" aria-controls="composer-panel" class="flex-1 min-w-0 truncate text-left bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-xl px-4 py-2 text-sm text-slate-500 transition-colors">
                 ¿Qué quieres compartir hoy?
               </button>
             </div>
@@ -542,7 +546,7 @@
           </div>
 
           <!-- Historias de Vecinos -->
-          <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
+          <div class="!mt-1 bg-white rounded-2xl p-4 shadow-xs border border-slate-200/70">
             <div class="flex items-center justify-between mb-3">
               <h2 class="text-sm font-bold text-slate-800">Historias de Vecinos</h2>
               <span class="text-xs text-slate-400">24h en el barrio</span>
@@ -577,9 +581,14 @@
             <!-- Renderizado por JS -->
           </div>
           </div>
-          <div id="feed-public-content" hidden class="hidden bg-white rounded-2xl p-6 text-center border border-slate-200/70" role="status">
-            <p class="text-sm font-semibold text-slate-700">Todavía no hay publicaciones de grupos disponibles.</p>
-            <p class="mt-2 text-sm text-slate-500">Las publicaciones de tus grupos aparecerán aquí cuando estén disponibles.</p>
+          <div id="feed-public-content" hidden class="hidden space-y-3">
+            <section class="bg-white rounded-2xl p-5 border border-slate-200/70">
+              <h2 class="text-lg font-bold text-slate-900">Público</h2>
+              <p class="mt-1 text-sm text-slate-600">Publicaciones abiertas de cualquier comunidad. Puedes conectar con sus autores y explorar grupos.</p>
+              <button type="button" onclick="switchTab('social'); showInterestGroups(false)" class="mt-3 px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Explorar grupos</button>
+            </section>
+            <p id="public-feed-status" role="status" aria-live="polite" class="text-sm text-slate-600"></p>
+            <div id="public-feed-list" class="space-y-3"></div>
           </div>
         </div>
 
@@ -591,6 +600,7 @@
               <button id="social-search-toggle" type="button" onclick="toggleSocialSearch()" aria-label="Buscar" aria-expanded="false" aria-controls="social-search-form" class="shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="search" class="w-5 h-5"></i></button>
             </div>
             <div class="flex flex-wrap gap-2 mb-3">
+              <button type="button" onclick="showInterestGroups(false, true)" class="w-full px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-sm font-bold text-white shadow-md ring-2 ring-brand-100">Tus Grupos</button>
               <button type="button" onclick="showInterestGroups(false)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700">Grupos de Interés</button>
               <button type="button" onclick="showInterestGroups(true)" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-sm font-semibold text-white">Crear Grupo</button>
             </div>
@@ -611,9 +621,16 @@
                 <button type="button" onclick="showSocialNeighbors()" class="text-sm font-semibold text-brand-700">Volver a vecinos</button>
               </div>
               <form id="interest-group-form" onsubmit="createInterestGroup(event)" class="hidden p-4 bg-slate-50 rounded-2xl space-y-3">
-                <label class="block text-sm font-semibold">Nombre del grupo
-                  <input id="interest-name" maxlength="60" required class="block w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl font-normal" />
-                </label>
+                <div class="flex items-end gap-3">
+                  <label class="block flex-1 min-w-0 text-sm font-semibold">Nombre del grupo
+                    <input id="interest-name" maxlength="60" required class="block w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl font-normal" />
+                  </label>
+                  <label for="interest-photo" title="Adjuntar foto del grupo" class="shrink-0 w-12 h-12 rounded-full bg-white border-2 border-dashed border-slate-300 hover:border-brand-600 flex items-center justify-center overflow-hidden cursor-pointer text-slate-400">
+                    <img id="interest-photo-preview" alt="Foto del grupo" class="hidden w-full h-full object-cover" />
+                    <i id="interest-photo-icon" data-lucide="camera" class="w-5 h-5"></i>
+                  </label>
+                  <input id="interest-photo" type="file" accept="image/jpeg,image/png,image/webp" onchange="pickInterestPhoto(this)" class="sr-only" aria-label="Foto del grupo" />
+                </div>
                 <label class="block text-sm font-semibold">Descripción
                   <textarea id="interest-description" maxlength="500" rows="3" required class="block w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl font-normal"></textarea>
                 </label>
@@ -752,7 +769,7 @@
             </select>
             <p id="language-status" role="status" class="mt-2 text-xs text-slate-500"></p>
           </section>
-          <section data-settings-section data-settings-keywords="perfil profile profil profilo notificaciones notifications notifiche benachrichtigungen notificações" class="bg-white rounded-2xl p-5 border border-slate-200/70">
+          <section data-settings-section data-settings-keywords="perfil profile profil profilo domicilio dirección comunidad invitación administrador votación notificaciones notifications notifiche benachrichtigungen notificações" class="bg-white rounded-2xl p-5 border border-slate-200/70">
             <h3 class="text-lg font-bold text-slate-900">Perfil y ajustes</h3>
             <p class="text-xs text-slate-500 mt-1">Los cambios son de demostración y se pierden al recargar.</p>
             <button id="profile-login" onclick="openAuthModal('login')" class="hidden mt-4 text-sm font-semibold text-brand-700">Iniciar sesión para editar el perfil</button>
@@ -766,11 +783,9 @@
               <label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" id="profile-notifications" /> Mostrar notificaciones</label>
               <button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar cambios</button>
             </form>
-            <button id="profile-logout" type="button" onclick="logoutUser()" class="mt-4 text-sm font-semibold text-coral-500">Cerrar sesión</button>
-          </section>
-          <section data-settings-section data-settings-keywords="dirección domicilio comunidad invitación administrador votación" class="bg-white rounded-2xl p-5 border border-slate-200/70">
-            <h3 class="text-lg font-bold text-slate-900">Dirección y comunidad</h3>
-            <p class="mt-1 text-xs text-slate-500">Indica la dirección del edificio. Para una comunidad existente necesitarás su invitación.</p>
+            <div class="mt-6 pt-5 border-t border-slate-200">
+            <h4 class="text-base font-bold text-slate-900">Domicilio y comunidad</h4>
+            <p class="mt-1 text-xs text-slate-500">Indica tu domicilio. Si ya hay vecinos registrados, necesitarás una invitación y el administrador tendrá que aceptar tu solicitud. Este acceso solo afecta a «Tu comunidad»; «Público» sigue abierto a publicaciones externas.</p>
             <form id="residence-form" onsubmit="saveResidence(event)" class="space-y-3 mt-4">
               <label class="block text-sm font-semibold">Calle y número
                 <input id="residence-street" required maxlength="150" autocomplete="address-line1" oninput="invalidateResidenceCheck()" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
@@ -791,13 +806,16 @@
                 <label class="block text-sm font-semibold">Código de invitación
                   <input id="residence-invitation" maxlength="64" autocomplete="off" class="block w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl text-sm font-normal" />
                 </label>
-                <p class="mt-1 text-xs text-slate-500">No lo necesitas si ya perteneces a esta comunidad.</p>
+                <p class="mt-1 text-xs text-slate-500">Al enviar el código, la comunidad recibirá una solicitud. El acceso se activa cuando el administrador la acepte.</p>
               </div>
               <button id="residence-submit" type="submit" disabled class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl">Guardar dirección</button>
               <p id="residence-status" role="status" aria-live="polite" class="text-sm text-slate-600"></p>
             </form>
             <div id="residence-details" class="mt-4 space-y-3"></div>
+            <div id="residence-requests" class="mt-4 space-y-3"></div>
             <div id="residence-election" class="mt-4 space-y-3"></div>
+            </div>
+            <button id="profile-logout" type="button" onclick="logoutUser()" class="mt-4 text-sm font-semibold text-coral-500">Cerrar sesión</button>
           </section>
           <section data-settings-section data-settings-keywords="bloqueados bloqueo privacidad seguridad" class="bg-white rounded-2xl p-5 border border-slate-200/70">
             <h3 class="text-lg font-bold text-slate-900">Usuarios bloqueados</h3>
@@ -1212,6 +1230,42 @@
   </div>
 
   <!-- ==================== NOTIFICACIÓN FLOTANTE (TOAST) ==================== -->
+  <!-- Panel de grupo a pantalla completa: termina donde empieza el carrusel de anuncios -->
+  <section id="group-detail" role="dialog" aria-modal="true" aria-labelledby="group-detail-title" hidden tabindex="-1" onkeydown="if (event.key === 'Escape') closeInterestGroup()" class="group-detail fixed inset-x-0 top-0 z-[45] flex-col bg-slate-100">
+    <div class="flex-1 overflow-y-auto">
+      <div class="max-w-3xl mx-auto bg-white min-h-full">
+        <div class="px-4 sm:px-6 pt-3">
+          <button type="button" onclick="closeInterestGroup()" aria-label="Cerrar grupo" class="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold"><i data-lucide="arrow-left" class="w-4 h-4"></i> Volver</button>
+        </div>
+        <div class="px-4 sm:px-6 pt-3 pb-3 border-b border-slate-200">
+          <div class="flex items-end gap-4">
+            <div id="group-detail-avatar" class="shrink-0 w-20 h-20 rounded-full border border-slate-200 bg-brand-100 text-brand-700 flex items-center justify-center overflow-hidden text-2xl font-bold"></div>
+          </div>
+          <h2 id="group-detail-title" class="mt-3 text-2xl font-extrabold text-slate-900 break-words" translate="no"></h2>
+          <div class="mt-1 flex flex-wrap items-center gap-2">
+            <p id="group-detail-meta" class="text-xs font-semibold text-brand-700"></p>
+            <div id="group-detail-actions" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+          <p id="group-detail-description" class="mt-2 text-sm text-slate-700 whitespace-pre-wrap break-words" translate="no"></p>
+        </div>
+        <div role="tablist" aria-label="Secciones del grupo" class="sticky top-0 z-10 bg-white flex border-b border-slate-200">
+          <button id="group-tab-debates" type="button" role="tab" aria-selected="true" aria-controls="group-detail-body" onclick="setGroupTab('debates')" class="flex-1 px-3 py-3 text-sm font-semibold border-b-2 border-brand-600 text-brand-700">Debates</button>
+          <button id="group-tab-files" type="button" role="tab" aria-selected="false" aria-controls="group-detail-body" onclick="setGroupTab('files')" class="flex-1 px-3 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500">Archivos</button>
+          <button id="group-tab-members" type="button" role="tab" aria-selected="false" aria-controls="group-detail-body" onclick="setGroupTab('members')" class="flex-1 px-3 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500">Miembros</button>
+        </div>
+        <form id="group-composer" onsubmit="publishGroupPost(event)" class="px-4 sm:px-6 py-3 border-b border-slate-200">
+          <div class="flex items-center gap-3">
+            <img id="group-composer-avatar" alt="Tu foto" class="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0" />
+            <input id="group-composer-input" maxlength="2000" autocomplete="off" aria-label="Escribe en el grupo" placeholder="Escribe algo para el grupo" class="flex-1 min-w-0 px-4 py-2 bg-slate-50 border border-slate-200 rounded-full text-sm disabled:opacity-60" />
+            <button id="group-composer-submit" type="submit" class="shrink-0 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:bg-slate-300 disabled:cursor-not-allowed">Publica en el grupo</button>
+          </div>
+          <p id="group-composer-hint" role="status" aria-live="polite" class="mt-2 text-xs text-slate-500"></p>
+        </form>
+        <div id="group-detail-body" role="tabpanel" class="p-4 sm:p-6 space-y-3"></div>
+      </div>
+    </div>
+  </section>
+
   <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl items-center gap-2.5 animate-fade-in">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-400 shrink-0"></i>
     <span id="toast-message">Acción completada</span>
@@ -1222,17 +1276,17 @@
   <script src="src/core/i18n.js?v=1"></script>
   <script src="src/core/app.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar la aplicación. Recarga la página.'"></script>
   <script src="src/auth/authentication.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar la autenticación. Recarga la página.'"></script>
-  <script src="src/social/feed.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar el inicio. Recarga la página.'"></script>
+  <script src="src/social/feed.js?v=2" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar el inicio. Recarga la página.'"></script>
   <script src="src/monetization/amazon-shopping.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar compras. Recarga la página.'"></script>
   <script src="src/monetization/nexo-services.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudieron cargar los servicios. Recarga la página.'"></script>
   <script src="src/monetization/carousel.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar el carrusel. Recarga la página.'"></script>
   <script src="src/messaging/chat-ui.js?v=1" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar la mensajería. Recarga la página.'"></script>
   <script src="src/monetization/shared-storage.js?v=1" onerror="document.getElementById('storage-open').disabled = true; document.getElementById('storage-wall').textContent = 'No se pudo cargar el trastero. Recarga la página.'"></script>
   <script src="src/social/community-state.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
-  <script src="src/social/social.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
+  <script src="src/social/social.js?v=6" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
   <script src="src/messaging/direct-messages.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la mensajería. Recarga la página.'"></script>
   <script src="src/community/board.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
-  <script src="src/community/residence.js?v=1" onerror="document.getElementById('residence-status').textContent = 'No se pudo cargar la gestión de comunidad. Recarga la página.'"></script>
+  <script src="src/community/residence.js?v=2" onerror="document.getElementById('residence-status').textContent = 'No se pudo cargar la gestión de comunidad. Recarga la página.'"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(error => console.error('Service worker no registrado:', error)));

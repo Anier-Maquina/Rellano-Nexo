@@ -206,8 +206,10 @@ function removeFriendship(id) {
 }
 
 // ===== Grupos de interés =====
-function showInterestGroups(create) {
+function showInterestGroups(create, mine) {
   if (!requireDemoLogin()) return;
+  interestGroups.mineOnly = !!mine;
+  document.getElementById('interest-groups-heading').textContent = mine ? 'Tus Grupos' : 'Grupos públicos';
   document.getElementById('social-neighbors-panel').classList.add('hidden');
   document.getElementById('social-search-toggle').classList.add('hidden');
   document.getElementById('interest-groups-panel').classList.remove('hidden');
@@ -253,13 +255,28 @@ function refreshInterestGroups() {
 function renderInterestGroups() {
   const list = document.getElementById('interest-groups');
   list.replaceChildren();
-  if (!interestGroups.groups.length) list.append(cmEl('p', 'Todavía no hay grupos de interés.', 'text-sm text-slate-500'));
-  interestGroups.groups.forEach(group => {
+  const me = state.currentUser.id;
+  const isMember = group => group.owner_id === me || interestGroups.members.some(member => member.group_id === group.id && member.user_id === me && member.status === 'accepted');
+  const groups = interestGroups.mineOnly
+    ? interestGroups.groups.filter(isMember)
+    : interestGroups.groups.filter(group => !isMember(group));
+  if (!groups.length) list.append(cmEl('p', interestGroups.mineOnly ? 'Todavía no perteneces a ningún grupo.' : 'No hay más grupos públicos para explorar por ahora.', 'text-sm text-slate-500'));
+  groups.forEach(group => {
     const card = cmEl('article', null, 'p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2');
     const menu = moderationMenu('group', group.id, group.owner_id);
     if (menu) card.append(menu);
-    card.append(cmEl('h3', group.name, 'font-bold text-slate-900 break-words', true));
+    const header = cmEl('div', null, 'flex items-center gap-3');
+    if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(group.photo || '')) {
+      const photo = document.createElement('img');
+      photo.src = group.photo;
+      photo.alt = '';
+      photo.className = 'w-12 h-12 rounded-full object-cover shrink-0 border border-slate-200';
+      header.append(photo);
+    }
+    header.append(cmEl('h3', group.name, 'font-bold text-slate-900 break-words min-w-0', true));
+    card.append(header);
     card.append(cmEl('p', group.description, 'text-sm text-slate-600 whitespace-pre-wrap break-words', true));
+    card.append(cmButton('Ver grupo', 'px-4 py-2 rounded-xl bg-white border border-brand-600 text-brand-700 text-sm font-semibold hover:bg-brand-50', () => openInterestGroup(group.id)));
     const admin = group.owner_id === state.currentUser.id;
     const myMembership = interestGroups.members.find(member => member.group_id === group.id && member.user_id === state.currentUser.id);
     if (admin) {
@@ -287,6 +304,162 @@ function renderInterestGroups() {
     }
     list.append(card);
   });
+  renderGroupDetail();
+}
+
+// ===== Panel de grupo a pantalla completa =====
+const groupDetail = { id: null, tab: 'debates', viewing: false, posts: [], busy: false };
+
+function openInterestGroup(id) {
+  groupDetail.id = id;
+  groupDetail.tab = 'debates';
+  groupDetail.viewing = false;
+  groupDetail.posts = [];
+  document.getElementById('group-detail').hidden = false;
+  renderGroupDetail();
+  document.getElementById('group-detail').focus();
+  document.getElementById('group-detail').querySelector('.overflow-y-auto').scrollTop = 0;
+  loadGroupPosts();
+}
+
+function closeInterestGroup() {
+  groupDetail.id = null;
+  document.getElementById('group-detail').hidden = true;
+}
+
+function setGroupTab(tab) {
+  groupDetail.tab = tab;
+  renderGroupDetail();
+}
+
+function viewInterestGroup() {
+  groupDetail.viewing = true;
+  renderGroupDetail();
+  loadGroupPosts();
+}
+
+async function loadGroupPosts() {
+  const id = groupDetail.id;
+  if (!id || !authClient) return;
+  try {
+    const { data, error } = await authClient.from('rellano_interest_posts').select('*').eq('group_id', id).order('created_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    if (groupDetail.id !== id) return;
+    groupDetail.posts = data;
+    renderGroupDetail();
+  } catch (error) {
+    console.error('Error al cargar los debates del grupo:', error);
+  }
+}
+
+async function publishGroupPost(event) {
+  event.preventDefault();
+  const id = groupDetail.id;
+  const input = document.getElementById('group-composer-input');
+  const text = input.value.trim();
+  if (!id || !text || groupDetail.busy || !requireDemoLogin()) return;
+  groupDetail.busy = true;
+  try {
+    const { error } = await authClient.rpc('rellano_create_interest_post', { p_group: id, p_body: text });
+    if (error) throw error;
+    input.value = '';
+    await loadGroupPosts();
+    showToast('Publicado en el grupo');
+  } catch (error) {
+    console.error('Error al publicar en el grupo:', error);
+    document.getElementById('group-composer-hint').textContent = 'No se pudo publicar. Inténtalo de nuevo.';
+  } finally {
+    groupDetail.busy = false;
+  }
+}
+
+function renderGroupDetail() {
+  const panel = document.getElementById('group-detail');
+  if (!groupDetail.id || panel.hidden) return;
+  const group = interestGroups.groups.find(item => item.id === groupDetail.id);
+  if (!group) { closeInterestGroup(); return; }
+  const me = state.currentUser.id;
+  const admin = group.owner_id === me;
+  const accepted = interestGroups.members.filter(member => member.group_id === group.id && member.status === 'accepted');
+  const membership = interestGroups.members.find(member => member.group_id === group.id && member.user_id === me);
+  const isMember = admin || membership?.status === 'accepted';
+  const pending = membership?.status === 'pending';
+  const privacy = group.is_private ? 'Privado' : 'Público';
+  const canView = isMember || (groupDetail.viewing && !group.is_private);
+  document.getElementById('group-detail-title').textContent = group.name;
+  document.getElementById('group-detail-description').textContent = group.description;
+  document.getElementById('group-detail-meta').textContent = admin ? 'Administras este grupo · ' + privacy : (isMember ? 'Eres miembro · ' + privacy : 'Grupo ' + privacy.toLowerCase());
+  const actions = document.getElementById('group-detail-actions');
+  actions.replaceChildren();
+  const actionClass = 'px-3 py-1.5 rounded-full text-xs font-semibold border border-brand-600 text-brand-700 hover:bg-brand-50 disabled:opacity-60';
+  if (admin) {
+    actions.append(cmButton(group.is_private ? 'Hacer público' : 'Hacer privado', actionClass, () => interestGroupAction('rellano_set_interest_group_privacy', { p_group: group.id, p_private: !group.is_private }, group.is_private ? 'El grupo ahora es público' : 'El grupo ahora es privado')));
+  } else if (!isMember) {
+    actions.append(cmButton('Ver grupo', actionClass, viewInterestGroup));
+    const join = cmButton(pending ? 'Solicitud enviada' : 'Unirse al grupo', 'px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60', () => requestInterestGroup(group.id));
+    join.disabled = pending;
+    actions.append(join);
+  }
+  const composerInput = document.getElementById('group-composer-input');
+  const composerSubmit = document.getElementById('group-composer-submit');
+  composerInput.disabled = !isMember;
+  composerSubmit.disabled = !isMember;
+  document.getElementById('group-composer-avatar').src = state.currentUser.avatar || '';
+  document.getElementById('group-composer-hint').textContent = isMember ? '' : (pending ? 'Podrás publicar cuando el administrador apruebe tu solicitud.' : 'Únete al grupo y espera la aprobación del administrador para publicar.');
+  const avatar = document.getElementById('group-detail-avatar');
+  avatar.replaceChildren();
+  if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(group.photo || '')) {
+    const photo = document.createElement('img');
+    photo.src = group.photo;
+    photo.alt = '';
+    photo.className = 'w-full h-full object-cover';
+    avatar.append(photo);
+  } else {
+    avatar.textContent = (group.name || '?').trim().charAt(0).toUpperCase();
+  }
+  [['debates', 'group-tab-debates'], ['files', 'group-tab-files'], ['members', 'group-tab-members']].forEach(([tab, id]) => {
+    const button = document.getElementById(id);
+    const active = groupDetail.tab === tab;
+    button.setAttribute('aria-selected', String(active));
+    button.className = 'flex-1 px-3 py-3 text-sm font-semibold border-b-2 ' + (active ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500');
+  });
+  const body = document.getElementById('group-detail-body');
+  body.replaceChildren();
+  if (!canView) {
+    body.append(cmEl('p', group.is_private && groupDetail.viewing ? 'Este grupo es privado. Solicita unirte para ver su contenido.' : 'Pulsa «Ver grupo» para explorar su contenido o «Unirse al grupo» para solicitar la entrada.', 'py-8 text-center text-sm text-slate-500'));
+    return;
+  }
+  if (groupDetail.tab === 'members') {
+    body.append(cmEl('h3', 'Miembros (' + accepted.length + ')', 'text-sm font-bold text-slate-800'));
+    accepted.forEach(member => {
+      body.append(cmEl('p', cmName(member.user_id) + (member.user_id === group.owner_id ? ' · Administrador' : ''), 'p-3 rounded-xl bg-slate-50 text-sm font-semibold', true));
+    });
+    if (admin) {
+      const pending = interestGroups.members.filter(member => member.group_id === group.id && member.status === 'pending');
+      body.append(cmEl('h3', 'Solicitudes de entrada', 'pt-2 text-sm font-bold text-slate-800'));
+      if (!pending.length) body.append(cmEl('p', 'No hay solicitudes pendientes.', 'text-xs text-slate-500'));
+      pending.forEach(member => {
+        const row = cmEl('div', null, 'flex flex-wrap items-center gap-2 p-2 rounded-xl bg-slate-50');
+        row.append(cmEl('span', cmName(member.user_id), 'flex-1 min-w-0 text-sm font-semibold', true));
+        row.append(
+          cmButton('Aceptar', 'px-3 py-2 bg-brand-600 text-white text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, true)),
+          cmButton('Rechazar', 'px-3 py-2 bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, false))
+        );
+        body.append(row);
+      });
+    }
+  } else if (groupDetail.tab === 'files') {
+    body.append(cmEl('p', 'Todavía no hay archivos en este grupo.', 'py-8 text-center text-sm text-slate-500'));
+  } else {
+    if (!groupDetail.posts.length) body.append(cmEl('p', 'Todavía no hay debates en este grupo.', 'py-8 text-center text-sm text-slate-500'));
+    groupDetail.posts.forEach(post => {
+      const card = cmEl('article', null, 'p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1');
+      card.append(cmEl('p', post.author_id === me ? 'Tú' : cmName(post.author_id), 'text-xs font-bold text-slate-800', true));
+      card.append(cmEl('p', post.body, 'text-sm text-slate-700 whitespace-pre-wrap break-words', true));
+      card.append(cmEl('p', new Date(post.created_at).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }), 'text-[11px] text-slate-500'));
+      body.append(card);
+    });
+  }
 }
 
 async function interestGroupAction(name, args, success) {
@@ -308,6 +481,53 @@ async function interestGroupAction(name, args, success) {
   }
 }
 
+const interestPhotoTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+function resetInterestPhoto() {
+  interestGroups.photo = null;
+  const preview = document.getElementById('interest-photo-preview');
+  const icon = document.getElementById('interest-photo-icon');
+  if (preview) { preview.removeAttribute('src'); preview.classList.add('hidden'); }
+  if (icon) icon.classList.remove('hidden');
+}
+
+// Reduce la imagen a una miniatura JPEG cuadrada de 128 px para guardarla en la propia fila del grupo.
+async function pickInterestPhoto(input) {
+  const file = input.files && input.files[0];
+  const error = document.getElementById('interest-form-error');
+  if (!file) return;
+  if (!interestPhotoTypes.includes(file.type) || file.size > 8 * 1024 * 1024) {
+    input.value = '';
+    error.textContent = 'La foto debe ser JPG, PNG o WebP de hasta 8 MB.';
+    return;
+  }
+  error.textContent = '';
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const size = 128;
+    const side = Math.min(image.naturalWidth, image.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    canvas.getContext('2d').drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    interestGroups.photo = canvas.toDataURL('image/jpeg', 0.8);
+    const preview = document.getElementById('interest-photo-preview');
+    preview.src = interestGroups.photo;
+    preview.classList.remove('hidden');
+    document.getElementById('interest-photo-icon').classList.add('hidden');
+  } catch (photoError) {
+    console.error('Error al procesar la foto del grupo:', photoError);
+    input.value = '';
+    resetInterestPhoto();
+    error.textContent = 'No se pudo usar esa imagen. Prueba con otra.';
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function createInterestGroup(event) {
   event.preventDefault();
   if (!requireDemoLogin() || interestGroups.busy) return;
@@ -321,10 +541,11 @@ async function createInterestGroup(event) {
   }
   const submit = document.getElementById('interest-submit');
   submit.disabled = true;
-  const created = await interestGroupAction('rellano_create_interest_group', { p_name: name, p_description: description }, 'Grupo creado');
+  const created = await interestGroupAction('rellano_create_interest_group', { p_name: name, p_description: description, p_photo: interestGroups.photo || null }, 'Grupo creado');
   submit.disabled = false;
   if (created) {
     document.getElementById('interest-group-form').reset();
+    resetInterestPhoto();
     document.getElementById('interest-group-form').classList.add('hidden');
   } else {
     error.textContent = 'No se pudo crear el grupo. Inténtalo de nuevo.';

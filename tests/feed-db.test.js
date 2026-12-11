@@ -84,7 +84,9 @@ test('dual feed enforces membership, accepted connections and blocking', {
     await publish('community', 'privado-g', (await residence()).building_id);
 
     await login(users[0]);
-    assert.deepEqual(await bodies('public'), ['publico-a', 'publico-b', 'publico-c']);
+    assert.deepEqual(await bodies('public'), [
+      'publico-a', 'publico-b', 'publico-c', 'publico-d', 'publico-e', 'publico-f'
+    ]);
     assert.deepEqual(await bodies('community'), ['privado-a', 'privado-b']);
     const authors = (await db.query('select public.rellano_feed_public_authors() as id')).rows.map(row => row.id);
     assert.equal(authors.includes(users[6]), false);
@@ -104,7 +106,9 @@ test('dual feed enforces membership, accepted connections and blocking', {
     await db.exec('reset role');
     await db.query("update public.rellano_friendships set status = 'pending' where requester_id = $1 and addressee_id = $2", [users[0], users[1]]);
     await db.exec('set role authenticated');
-    assert.deepEqual(await bodies('public'), ['publico-a']);
+    assert.deepEqual(await bodies('public'), [
+      'publico-a', 'publico-b', 'publico-c', 'publico-d', 'publico-e', 'publico-f'
+    ]);
     await db.exec('reset role');
     await db.query("update public.rellano_friendships set status = 'accepted' where requester_id = $1 and addressee_id = $2", [users[0], users[1]]);
     await db.exec('set role authenticated');
@@ -114,13 +118,17 @@ test('dual feed enforces membership, accepted connections and blocking', {
     await db.exec(fs.readFileSync(path.join(__dirname, '..', 'moderacion_supabase.sql'), 'utf8'));
     await db.query('insert into public.rellano_user_blocks values ($1, $2)', [users[0], users[1]]);
     await db.exec('set role authenticated');
-    assert.deepEqual(await bodies('public'), ['publico-a']);
+    assert.deepEqual(await bodies('public'), [
+      'publico-a', 'publico-c', 'publico-d', 'publico-e', 'publico-f'
+    ]);
     assert.deepEqual(await bodies('community'), ['privado-a']);
     await db.exec('reset role');
     await db.query('delete from public.rellano_user_blocks');
     await db.query('insert into public.rellano_user_blocks values ($1, $2)', [users[1], users[2]]);
     await db.exec('set role authenticated');
-    assert.deepEqual(await bodies('public'), ['publico-a', 'publico-b']);
+    assert.deepEqual(await bodies('public'), [
+      'publico-a', 'publico-b', 'publico-c', 'publico-d', 'publico-e', 'publico-f'
+    ]);
 
     await login(users[1]);
     await address('Calle Dos 2', 'join', buildingB.invitation_code);

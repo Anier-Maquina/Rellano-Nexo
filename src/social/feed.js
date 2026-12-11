@@ -207,6 +207,73 @@
         content.classList.toggle('hidden', !selected);
       });
       switchTab('inicio');
+      if (scope === 'public' && typeof authClient !== 'undefined' && authClient) loadPublicFeed();
+    }
+
+    async function loadPublicFeed() {
+      const status = document.getElementById('public-feed-status');
+      const list = document.getElementById('public-feed-list');
+      status.textContent = 'Cargando publicaciones públicas…';
+      list.replaceChildren();
+      try {
+        const { data, error } = await authClient.from('rellano_feed_posts')
+          .select('id, author_id, body, created_at')
+          .eq('visibility', 'public')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(50);
+        if (error) throw error;
+        const authorIds = [...new Set(data.map(post => post.author_id))];
+        let profilesById = new Map();
+        if (authorIds.length) {
+          const profiles = await authClient.from('rellano_profiles').select('id, display_name').in('id', authorIds);
+          if (profiles.error) throw profiles.error;
+          profilesById = new Map(profiles.data.map(profile => [profile.id, profile.display_name]));
+        }
+        data.forEach(post => {
+          const card = document.createElement('article');
+          card.className = 'bg-white rounded-2xl p-4 border border-slate-200/70';
+          const author = document.createElement('p');
+          author.className = 'text-sm font-bold text-slate-900';
+          author.textContent = profilesById.get(post.author_id) || 'Vecino';
+          const date = document.createElement('p');
+          date.className = 'mt-1 text-xs text-slate-500';
+          date.textContent = new Date(post.created_at).toLocaleString(document.documentElement.lang || 'es');
+          const body = document.createElement('p');
+          body.className = 'mt-3 text-sm text-slate-700 whitespace-pre-wrap break-words';
+          body.textContent = post.body;
+          card.append(author, date, body);
+          if (post.author_id !== state.currentUser.id) {
+            const relationship = typeof friendshipWith === 'function' ? friendshipWith(post.author_id) : null;
+            const connect = document.createElement('button');
+            connect.type = 'button';
+            connect.className = 'mt-3 text-sm font-semibold text-brand-700';
+            connect.textContent = relationship?.status === 'accepted'
+              ? 'Ya sois amigos'
+              : relationship?.status === 'pending' && relationship.requester_id === state.currentUser.id
+                ? 'Solicitud enviada'
+                : relationship?.status === 'pending' ? 'Aceptar solicitud de amistad' : 'Añadir amigo';
+            connect.disabled = relationship?.status === 'accepted'
+              || (relationship?.status === 'pending' && relationship.requester_id === state.currentUser.id);
+            if (!connect.disabled) {
+              connect.addEventListener('click', async () => {
+                if (typeof requestFriend !== 'function') {
+                  status.textContent = 'No se pudo cargar la gestión de amistades. Recarga la página.';
+                  return;
+                }
+                await requestFriend(post.author_id);
+                await loadPublicFeed();
+              });
+            }
+            card.append(connect);
+          }
+          list.append(card);
+        });
+        status.textContent = data.length ? `${data.length} publicaciones públicas recientes.` : 'Todavía no hay publicaciones públicas.';
+      } catch (error) {
+        console.error('No se pudo cargar el feed público:', error);
+        status.textContent = 'No se pudieron cargar las publicaciones públicas. Comprueba la conexión y la configuración de Supabase.';
+      }
     }
 
     // Publicar nuevo post

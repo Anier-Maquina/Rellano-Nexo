@@ -100,3 +100,58 @@ test('feed scope switches between community and the empty group feed', () => {
   context.setFeedScope('invalid');
   assert.deepEqual(tabs, ['inicio', 'inicio']);
 });
+
+test('public feed loads global public posts and offers connections to their authors', async () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'social', 'feed.js'), 'utf8');
+  class Element {
+    constructor(tag) { this.tag = tag; this.children = []; this.textContent = ''; }
+    append(...children) { this.children.push(...children); }
+    replaceChildren(...children) { this.children = children; }
+    addEventListener(name, callback) { this[name] = callback; }
+  }
+  const elements = new Map();
+  const document = {
+    documentElement: { lang: 'es' },
+    createElement: tag => new Element(tag),
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, new Element('div'));
+      return elements.get(id);
+    }
+  };
+  const calls = [];
+  const posts = [{ id: 'post', author_id: 'external', body: 'Aviso de otra comunidad', created_at: '2026-01-01T10:00:00Z' }];
+  const authClient = {
+    from(table) {
+      const query = {
+        select(value) { calls.push([table, 'select', value]); return this; },
+        eq(field, value) { calls.push([table, 'eq', field, value]); return this; },
+        order() { return this; },
+        limit: async () => ({ data: posts, error: null }),
+        in: async (field, values) => {
+          calls.push([table, 'in', field, values]);
+          return { data: [{ id: 'external', display_name: 'Vecina externa' }], error: null };
+        }
+      };
+      return query;
+    }
+  };
+  const context = vm.createContext({
+    document, authClient,
+    state: { currentUser: { id: 'me' } },
+    console,
+    friendshipWith: () => null,
+    requestFriend: async () => {}
+  });
+  vm.runInContext(code, context);
+
+  await context.loadPublicFeed();
+
+  assert.ok(calls.some(call => call[0] === 'rellano_feed_posts' && call[1] === 'eq'
+    && call[2] === 'visibility' && call[3] === 'public'));
+  const status = document.getElementById('public-feed-status');
+  assert.match(status.textContent, /1 publicaciones públicas/);
+  const card = document.getElementById('public-feed-list').children[0];
+  assert.equal(card.children[0].textContent, 'Vecina externa');
+  assert.equal(card.children[2].textContent, 'Aviso de otra comunidad');
+  assert.equal(card.children[3].textContent, 'Añadir amigo');
+});

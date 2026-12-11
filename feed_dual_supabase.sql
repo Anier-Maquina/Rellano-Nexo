@@ -54,36 +54,14 @@ begin
 end;
 $$;
 
--- Solo expone autores de publicaciones públicas visibles, no el grafo de amistades.
--- SECURITY DEFINER es necesario porque las amistades de terceros están protegidas por RLS.
+-- El ámbito Público incluye autores externos; los bloqueos siguen excluyendo contenido.
+-- SECURITY DEFINER evita exponer relaciones o perfiles mediante el recorrido del feed.
 create function public.rellano_feed_public_authors()
 returns setof uuid language sql stable security definer set search_path = ''
 as $$
-  with direct as (
-    select case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end as user_id
-    from public.rellano_friendships f
-    where auth.uid() is not null and f.status = 'accepted'
-      and auth.uid() in (f.requester_id, f.addressee_id)
-      and not public.rellano_feed_pair_blocked(f.requester_id, f.addressee_id)
-  ),
-  second_level as (
-    select case when f.requester_id = d.user_id then f.addressee_id else f.requester_id end as user_id
-    from direct d
-    join public.rellano_friendships f on d.user_id in (f.requester_id, f.addressee_id)
-    where f.status = 'accepted'
-      and not public.rellano_feed_pair_blocked(f.requester_id, f.addressee_id)
-  ),
-  candidates as (
-    select auth.uid() as user_id where auth.uid() is not null
-    union select user_id from direct
-    union select user_id from second_level
-  )
-  select c.user_id from candidates c
-  where not public.rellano_feed_pair_blocked(auth.uid(), c.user_id)
-    and exists (
-      select 1 from public.rellano_feed_posts p
-      where p.author_id = c.user_id and p.visibility = 'public'
-    )
+  select distinct p.author_id from public.rellano_feed_posts p
+  where auth.uid() is not null and p.visibility = 'public'
+    and not public.rellano_feed_pair_blocked(auth.uid(), p.author_id)
 $$;
 
 create function public.rellano_feed_author_unblocked(p_author uuid)

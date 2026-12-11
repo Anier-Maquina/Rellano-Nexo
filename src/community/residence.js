@@ -1,4 +1,4 @@
-const residenceState = { checked: null, exists: false, initialized: false, busy: false, current: null };
+const residenceState = { checked: null, exists: false, initialized: false, busy: false, current: null, requestStatus: null };
 
 /** @returns {ResidenceAddress} */
 function residenceAddress() {
@@ -25,8 +25,13 @@ function residenceError(error, fallback) {
     'La comunidad ya no está disponible. Vuelve a intentarlo',
     'Ya existe una votación abierta',
     'El candidato debe ser otro miembro de la comunidad',
+    'La administración sigue activa',
     'Votación no disponible',
-    'Tu comunidad ha cambiado'
+    'Tu comunidad ha cambiado',
+    'La solicitud de acceso ya está pendiente',
+    'Solicitud de acceso no disponible',
+    'No puedes aceptar esta solicitud',
+    'El administrador debe aceptar tu solicitud antes de entrar'
   ];
   return allowed.includes(error?.message) ? error.message : fallback;
 }
@@ -51,9 +56,9 @@ async function checkResidence() {
     residenceState.exists = data;
     document.getElementById('residence-join').classList.toggle('hidden', !data);
     document.getElementById('residence-submit').disabled = false;
-    document.getElementById('residence-submit').textContent = data ? 'Unirme o guardar dirección' : 'Crear comunidad';
+    document.getElementById('residence-submit').textContent = data ? 'Solicitar acceso' : 'Crear comunidad';
     status.textContent = data
-      ? 'Ya existe una comunidad para esta dirección. Introduce su invitación para unirte.'
+      ? 'Ya hay vecinos registrados. Introduce el código de invitación para enviar una solicitud al administrador.'
       : 'No existe una comunidad para esta dirección. Puedes crearla y ser su administrador inicial.';
   } catch (error) {
     console.error('No se pudo comprobar la dirección:', error);
@@ -77,19 +82,28 @@ async function saveResidence(event) {
   document.getElementById('residence-submit').disabled = true;
   document.getElementById('residence-check').disabled = true;
   try {
-    const { error } = await authClient.rpc('rellano_set_residence', {
-      ...residenceParams(address),
-      p_action: residenceState.exists ? 'join' : 'create',
-      p_invitation: document.getElementById('residence-invitation').value.trim()
-    });
-    if (error) throw error;
+    const result = residenceState.exists
+      ? await authClient.rpc('rellano_request_residence', {
+        ...residenceParams(address),
+        p_invitation: document.getElementById('residence-invitation').value.trim()
+      })
+      : await authClient.rpc('rellano_set_residence', {
+        ...residenceParams(address),
+        p_action: 'create',
+        p_invitation: ''
+      });
+    if (result.error) throw result.error;
     document.getElementById('residence-invitation').value = '';
     invalidateResidenceCheck();
     residenceState.initialized = false;
     const refreshed = await refreshResidence();
-    status.textContent = refreshed
-      ? 'Dirección y comunidad guardadas.'
-      : 'Dirección guardada, pero no se pudo actualizar la información. Recarga la página.';
+    status.textContent = residenceState.exists
+      ? (result.data === 'already_member'
+        ? 'Ya perteneces a esta comunidad.'
+        : 'Solicitud enviada. La comunidad recibirá una notificación; el acceso se activará cuando el administrador la acepte.')
+      : refreshed
+        ? 'Dirección y comunidad guardadas.'
+        : 'Dirección guardada, pero no se pudo actualizar la información. Recarga la página.';
     if (state.residenceDraft) {
       try {
         const { error: clearError } = await authClient.auth.updateUser({ data: { rellano_address_draft: null } });
@@ -126,8 +140,10 @@ function residenceButton(text, handler) {
 
 function renderResidence(current, electionData) {
   const details = document.getElementById('residence-details');
+  const requestsPanel = document.getElementById('residence-requests');
   const panel = document.getElementById('residence-election');
   details.replaceChildren();
+  requestsPanel.replaceChildren();
   panel.replaceChildren();
   if (!current) return;
   const admin = current.admin_id === state.currentUser.id;
@@ -141,32 +157,53 @@ function renderResidence(current, electionData) {
     details.append(code);
   }
   details.append(residenceButton('Salir de la comunidad', leaveResidence));
+  const requests = electionData.requests || [];
+  if (requests.length) {
+    requestsPanel.append(residenceElement('h4', 'Solicitudes de acceso a la comunidad', 'font-bold text-slate-900'));
+    requests.forEach(request => {
+      const card = residenceElement('div', null, 'p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2');
+      card.append(residenceElement('p', `${request.name} solicita unirse a la comunidad.`, 'text-sm font-semibold text-slate-800'));
+      if (admin) {
+        const actions = residenceElement('div', null, 'flex gap-2');
+        actions.append(
+          residenceButton('Aceptar', () => residenceRequestAction(request.id, true)),
+          residenceButton('Rechazar', () => residenceRequestAction(request.id, false))
+        );
+        card.append(actions);
+      } else {
+        card.append(residenceElement('p', 'El administrador revisará esta solicitud.', 'text-xs text-slate-500'));
+      }
+      requestsPanel.append(card);
+    });
+  }
   panel.append(residenceElement('h4', 'Administración de la comunidad', 'font-bold text-slate-900'));
   const members = electionData.members;
   const election = electionData.election;
   if (election) {
-    const candidate = members.find(member => member.id === election.candidate_id);
-    panel.append(residenceElement('p', `Candidato: ${candidate ? candidate.name : 'Vecino'} · ${election.votes} de ${members.length} votos. Se requiere unanimidad.`, 'text-sm text-slate-600'));
-    if (!election.voted) panel.append(residenceButton('Aprobar candidato', () => residenceElectionAction('rellano_vote_admin', { p_election: election.id })));
-    if (admin || election.proposer_id === state.currentUser.id) {
-      panel.append(residenceButton('Cancelar votación', () => residenceElectionAction('rellano_cancel_admin_election', { p_election: election.id })));
+    if (!election.candidate_id) {
+      panel.append(residenceElement('p', 'El administrador lleva 30 días sin actividad en «Tu comunidad». Elige un candidato para iniciar la votación.', 'text-sm text-slate-600'));
+      const candidates = members.filter(member => member.id !== current.admin_id);
+      if (candidates.length) {
+        const select = residenceElement('select', null, 'w-full px-3 py-2 border border-slate-200 rounded-xl text-sm');
+        select.setAttribute('aria-label', 'Candidato a administrador');
+        candidates.forEach(member => {
+          const option = residenceElement('option', member.name);
+          option.value = member.id;
+          select.append(option);
+        });
+        panel.append(select, residenceButton('Iniciar votación', () =>
+          residenceElectionAction('rellano_start_admin_election', { p_candidate: select.value })));
+      }
+    } else {
+      const candidate = members.find(member => member.id === election.candidate_id);
+      panel.append(residenceElement('p', `Candidato: ${candidate ? candidate.name : 'Vecino'} · ${election.votes} de ${members.length} votos. Se necesitan ${election.required_votes} votos favorables (90 % del total).`, 'text-sm text-slate-600'));
+      if (!election.voted) panel.append(residenceButton('Votar a favor', () => residenceElectionAction('rellano_vote_admin', { p_election: election.id })));
+      if (admin || election.proposer_id === state.currentUser.id) {
+        panel.append(residenceButton('Cancelar votación', () => residenceElectionAction('rellano_cancel_admin_election', { p_election: election.id })));
+      }
     }
   } else {
-    const candidates = members.filter(member => member.id !== current.admin_id);
-    if (!candidates.length) {
-      panel.append(residenceElement('p', 'Se necesita otro vecino para proponer un nuevo administrador.', 'text-sm text-slate-500'));
-      return;
-    }
-    const select = residenceElement('select', null, 'w-full px-3 py-2 border border-slate-200 rounded-xl text-sm');
-    select.setAttribute('aria-label', 'Candidato a administrador');
-    candidates.forEach(member => {
-      const option = residenceElement('option', member.name);
-      option.value = member.id;
-      select.append(option);
-    });
-    panel.append(select, residenceButton('Proponer administrador', () =>
-      residenceElectionAction('rellano_start_admin_election', { p_candidate: select.value })));
-    panel.append(residenceElement('p', 'Todos los vecinos, incluido el administrador actual, deben aprobar al candidato.', 'text-xs text-slate-500'));
+    panel.append(residenceElement('p', 'La votación se activa automáticamente tras 30 días sin actividad del administrador en «Tu comunidad».', 'text-sm text-slate-500'));
   }
 }
 
@@ -175,14 +212,17 @@ async function refreshResidence() {
   const userId = state.currentUser.id;
   const status = document.getElementById('residence-status');
   try {
-    const [current, election] = await Promise.all([
+    const [current, election, request] = await Promise.all([
       authClient.rpc('rellano_my_residence'),
-      authClient.rpc('rellano_admin_election_status')
+      authClient.rpc('rellano_admin_election_status'),
+      authClient.rpc('rellano_my_residence_request')
     ]);
     if (current.error) throw current.error;
     if (election.error) throw election.error;
+    if (request.error) throw request.error;
     if (!state.currentUser.isLoggedIn || state.currentUser.id !== userId) return false;
     residenceState.current = current.data;
+    residenceState.requestStatus = request.data?.status || null;
     if (!residenceState.initialized) {
       const address = current.data || state.residenceDraft;
       if (address) {
@@ -195,8 +235,11 @@ async function refreshResidence() {
     if (current.data) renderResidence(current.data, election.data);
     else {
       document.getElementById('residence-details').replaceChildren();
+      document.getElementById('residence-requests').replaceChildren();
       document.getElementById('residence-election').replaceChildren();
-      status.textContent = 'Comprueba tu dirección para crear una comunidad o unirte con invitación.';
+      status.textContent = residenceState.requestStatus === 'pending'
+        ? 'Tu solicitud está pendiente de aprobación por el administrador de la comunidad.'
+        : 'Comprueba tu dirección para crear una comunidad o solicitar acceso con invitación.';
       if (state.residenceDraft && state.activeTab !== 'ajustes') switchTab('ajustes');
     }
     return true;
@@ -221,6 +264,28 @@ async function leaveResidence() {
   } catch (error) {
     console.error('No se pudo abandonar la comunidad:', error);
     status.textContent = residenceError(error, 'No se pudo salir de la comunidad. Vuelve a intentarlo.');
+  } finally {
+    residenceState.busy = false;
+  }
+}
+
+async function residenceRequestAction(requestId, accept) {
+  if (residenceState.busy) return;
+  residenceState.busy = true;
+  const status = document.getElementById('residence-status');
+  try {
+    const { error } = await authClient.rpc('rellano_respond_residence_request', {
+      p_request: requestId,
+      p_accept: accept
+    });
+    if (error) throw error;
+    const refreshed = await refreshResidence();
+    status.textContent = refreshed
+      ? (accept ? 'Solicitud aceptada; el vecino ya tiene acceso.' : 'Solicitud rechazada.')
+      : 'Solicitud actualizada, pero no se pudo refrescar la comunidad.';
+  } catch (error) {
+    console.error('No se pudo responder a la solicitud de acceso:', error);
+    status.textContent = residenceError(error, 'No se pudo actualizar la solicitud. Vuelve a intentarlo.');
   } finally {
     residenceState.busy = false;
   }
