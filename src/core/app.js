@@ -304,14 +304,62 @@
     function renderProfile() {
       const loggedIn = state.currentUser.isLoggedIn;
       document.getElementById('profile-name').value = state.currentUser.name;
-      document.getElementById('profile-bio').value = state.currentUser.bio || '';
+      document.getElementById('profile-photo-preview').src = state.currentUser.avatar || '';
       document.getElementById('profile-notifications').checked = state.notificationsEnabled;
       document.querySelectorAll('#view-ajustes form[onsubmit="saveProfile(event)"] input, #view-ajustes form[onsubmit="saveProfile(event)"] textarea, #view-ajustes form[onsubmit="saveProfile(event)"] button').forEach(element => { element.disabled = !loggedIn; });
       document.getElementById('profile-login').classList.toggle('hidden', loggedIn);
       document.getElementById('profile-logout').classList.toggle('hidden', !loggedIn);
     }
 
-    function saveProfile(event) {
+    // Reduce la foto a un cuadrado JPEG de 256 px, la sube al almacenamiento y la guarda en el perfil.
+    async function uploadProfilePhoto(input) {
+      const file = input.files && input.files[0];
+      const status = document.getElementById('profile-photo-status');
+      input.value = '';
+      if (!file || !requireDemoLogin()) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+        status.textContent = 'La foto debe ser JPG, PNG o WebP de hasta 8 MB.';
+        return;
+      }
+      status.textContent = 'Subiendo foto…';
+      const url = URL.createObjectURL(file);
+      let uploadedPath = null;
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const size = 256;
+        const side = Math.min(image.naturalWidth, image.naturalHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        canvas.getContext('2d').drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+        if (!blob) throw new Error('No se pudo procesar la imagen');
+        const bucket = authClient.storage.from('rellano-avatars');
+        uploadedPath = `${state.currentUser.id}/avatar-${Date.now()}.jpg`;
+        const upload = await bucket.upload(uploadedPath, blob, { contentType: 'image/jpeg' });
+        if (upload.error) throw upload.error;
+        if (!(await saveProfileRemote(uploadedPath))) throw new Error('No se pudo guardar el perfil');
+        const previousPath = state.currentUser.avatarPath;
+        state.currentUser.avatarPath = uploadedPath;
+        state.currentUser.avatar = profileAvatarUrl(uploadedPath);
+        uploadedPath = null;
+        if (previousPath && previousPath !== state.currentUser.avatarPath) bucket.remove([previousPath]);
+        document.getElementById('profile-photo-preview').src = state.currentUser.avatar;
+        status.textContent = 'Foto de perfil guardada.';
+        renderAuthHeader();
+        lucide.createIcons();
+      } catch (error) {
+        console.error('Error al subir la foto de perfil:', error);
+        if (uploadedPath) authClient.storage.from('rellano-avatars').remove([uploadedPath]);
+        status.textContent = 'No se pudo guardar la foto. Comprueba la conexión e inténtalo de nuevo.';
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function saveProfile(event) {
       event.preventDefault();
       if (!requireDemoLogin()) return;
       const name = document.getElementById('profile-name').value.trim();
@@ -319,15 +367,19 @@
         showToast('Escribe un nombre para el perfil');
         return;
       }
+      const previousName = state.currentUser.name;
       state.currentUser.name = name;
-      state.currentUser.bio = document.getElementById('profile-bio').value.trim();
       state.notificationsEnabled = document.getElementById('profile-notifications').checked;
+      if (!(await saveProfileRemote())) {
+        state.currentUser.name = previousName;
+        document.getElementById('profile-name').value = previousName;
+        showToast('No se pudo guardar el perfil. Inténtalo de nuevo.');
+        return;
+      }
       renderAuthHeader();
-      if (typeof syncProfile === 'function') syncProfile();
       lucide.createIcons();
-      showToast('Perfil actualizado en esta sesión');
+      showToast('Perfil guardado');
     }
-
     function switchTab(tabName, keepChat = false) {
       if (!state.currentUser.isLoggedIn) {
         openAuthModal('login');

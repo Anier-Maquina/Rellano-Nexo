@@ -67,6 +67,14 @@ function cmName(userId) {
   return community.profiles.get(userId)?.display_name || 'Vecino';
 }
 
+function profileAvatarUrl(path) {
+  return path && authClient ? authClient.storage.from('rellano-avatars').getPublicUrl(path).data.publicUrl : null;
+}
+
+function cmAvatar(userId) {
+  return profileAvatarUrl(community.profiles.get(userId)?.avatar_path) || defaultNeighborAvatar;
+}
+
 function moderationMenu(type, id, ownerId) {
   if (!id || !ownerId || ownerId === state.currentUser.id) return null;
   const menu = cmEl('details', null, 'relative ml-auto');
@@ -184,6 +192,7 @@ async function changeBlock(id, block) {
 async function initCommunity() {
   if (community.timers.length) return;
   await syncProfile();
+  await loadMyProfile();
   try {
     await refreshBlockRelations();
   } catch (error) {

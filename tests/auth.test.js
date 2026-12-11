@@ -36,6 +36,7 @@ function setup(url, overrides = {}) {
     history: { replaceState(_state, _title, value) { calls.push(['replaceState', value]); } },
     window: { supabase: { createClient(_url, _key, options) { calls.push(['createClient', options]); return { auth }; } }, location: { reload() {} } },
     state: { currentUser: { isLoggedIn: false } },
+    switchTab(tab) { calls.push(['switchTab', tab]); },
     lucide: { createIcons() {} },
     setTimeout,
     renderAll() {}
@@ -44,23 +45,24 @@ function setup(url, overrides = {}) {
   return { context, document, calls };
 }
 
-test('confirmed email opens login and ends only the temporary session', async () => {
-  const { context, document, calls } = setup('https://example.test/?rellano_confirm=signup#access_token=secret&refresh_token=refresh&type=signup');
+test('confirmed email keeps the session and opens the main panel', async () => {
+  const { context, document, calls } = setup('https://example.test/?rellano_confirm=signup#access_token=secret&refresh_token=refresh&type=signup', {
+    async getSession() { return { data: { session: { user: {} } }, error: null }; },
+    async getUser() { return { data: { user: { id: 'u1', email: 'vecina@example.test', email_confirmed_at: '2026-01-01', user_metadata: {} } }, error: null }; }
+  });
   await context.initAuth();
-  assert.equal(document.getElementById('auth-status').textContent, 'Cuenta creada con éxito. Inicia sesión.');
-  assert.equal(document.getElementById('auth-modal-title').textContent, 'Iniciar Sesión en El Rellano');
-  assert.equal(document.getElementById('auth-email').focused, true);
-  assert.equal(context.state.currentUser.isLoggedIn, false);
+  assert.equal(context.state.currentUser.isLoggedIn, true);
+  assert.deepEqual(calls.find(call => call[0] === 'switchTab'), ['switchTab', 'inicio']);
+  assert.equal(calls.some(call => call[0] === 'signOut'), false);
   assert.equal(calls.find(call => call[0] === 'createClient')[1].auth.detectSessionInUrl, false);
-  assert.equal(calls.find(call => call[0] === 'signOut')[1].scope, 'local');
   assert.equal(calls.find(call => call[0] === 'replaceState')[1], '/');
+  assert.notEqual(document.getElementById('auth-status').textContent, 'No se pudo completar la verificación. Comprueba el enlace e inicia sesión o vuelve a intentarlo.');
 });
 
 test('confirmation code is exchanged before showing success', async () => {
   const { context, document, calls } = setup('https://example.test/?rellano_confirm=signup&code=valid');
   await context.initAuth();
   assert.equal(calls.find(call => call[0] === 'exchangeCodeForSession')[1], 'valid');
-  assert.equal(document.getElementById('auth-status').textContent, 'Cuenta creada con éxito. Inicia sesión.');
 });
 
 test('expired or failed confirmation never reports success or opens an existing session', async () => {
@@ -71,14 +73,11 @@ test('expired or failed confirmation never reports success or opens an existing 
     }],
     ['https://example.test/?rellano_confirm=signup#access_token=a&refresh_token=b&type=signup', {
       async getUser() { return { data: { user: { email_confirmed_at: null } }, error: null }; }
-    }],
-    ['https://example.test/?rellano_confirm=signup#access_token=a&refresh_token=b&type=signup', {
-      async signOut() { return { error: new Error('sign out failed') }; }
     }]
   ]) {
     const { context, document, calls } = setup(url, overrides);
     await context.initAuth();
-    assert.match(document.getElementById('auth-status').textContent, /No se pudo completar la confirmación/);
+    assert.match(document.getElementById('auth-status').textContent, /No se pudo completar la verificación/);
     assert.equal(context.state.currentUser.isLoggedIn, false);
     assert.equal(calls.some(call => call[0] === 'getSession'), false);
   }
@@ -89,35 +88,29 @@ test('signup requests the confirmation redirect and normal startup retains sessi
   await context.initAuth();
   assert.equal(calls.some(call => call[0] === 'getSession'), true);
   context.setAuthMode('signup');
-  for (const [id, value] of Object.entries({
-    'auth-name': 'Vecina', 'auth-portal': '1', 'auth-piso': '2', 'auth-email': 'a@example.test', 'auth-pass': 'password',
-    'auth-street': 'Calle Uno 1', 'auth-city': 'Madrid', 'auth-postal': '28001', 'auth-country': 'España'
-  })) document.getElementById(id).value = value;
+  for (const [id, value] of Object.entries({ 'auth-email': 'a@example.test', 'auth-pass': 'password', 'auth-pass2': 'password' })) document.getElementById(id).value = value;
   await context.handleAuthSubmit({ preventDefault() {} });
-  assert.equal(calls.find(call => call[0] === 'signUp')[1].options.emailRedirectTo,
-    'https://example.test/app/index.html?rellano_confirm=signup');
-  assert.equal(calls.find(call => call[0] === 'signUp')[1].options.data.rellano_address_draft.postal, '28001');
-  assert.match(document.getElementById('auth-status').textContent, /Comprueba tu correo/);
+  const signUp = calls.find(call => call[0] === 'signUp')[1];
+  assert.equal(signUp.options.emailRedirectTo, 'https://example.test/app/index.html?rellano_confirm=signup');
+  assert.deepEqual(Object.keys(signUp.options.data).sort(), ['origen', 'tipo_cuenta']);
+  assert.match(document.getElementById('auth-status').textContent, /correo de verificación/);
+  assert.equal(document.getElementById('auth-google-btn').textContent, 'Crear cuenta con Google');
 });
 
-test('signup rejects an incomplete postal address before calling Supabase', async () => {
+test('signup rejects mismatched passwords before calling Supabase', async () => {
   const { context, document, calls } = setup('https://example.test/');
   await context.initAuth();
   context.setAuthMode('signup');
-  for (const [id, value] of Object.entries({
-    'auth-name': 'Vecina', 'auth-portal': '1', 'auth-piso': '2', 'auth-street': 'Calle Uno 1',
-    'auth-city': 'Madrid', 'auth-postal': '', 'auth-country': 'España', 'auth-pass': 'password'
-  })) document.getElementById(id).value = value;
+  for (const [id, value] of Object.entries({ 'auth-pass': 'password', 'auth-pass2': 'other-pass' })) document.getElementById(id).value = value;
   await context.handleAuthSubmit({ preventDefault() {} });
   assert.equal(calls.some(call => call[0] === 'signUp'), false);
-  assert.match(document.getElementById('auth-status').textContent, /dirección completa/);
+  assert.match(document.getElementById('auth-status').textContent, /no coinciden/);
 });
-
-test('Google login requests the El Rellano callback regardless of the starting URL', async () => {
+test('Google login returns to the app URL it started from', async () => {
   const { context, calls } = setup('https://nexo.example.test/index.html');
   await context.initAuth();
   await context.signInWithGoogle();
   const options = calls.find(call => call[0] === 'signInWithOAuth')[1];
   assert.equal(options.provider, 'google');
-  assert.equal(options.options.redirectTo, 'https://rellano-nexo.netlify.app/');
+  assert.equal(options.options.redirectTo, 'https://nexo.example.test/index.html');
 });

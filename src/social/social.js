@@ -10,6 +10,40 @@ async function syncProfile() {
   }
 }
 
+// Carga el nombre y la foto guardados; el perfil guardado manda sobre los datos del registro.
+async function loadMyProfile() {
+  if (!authClient || !state.currentUser.isLoggedIn) return;
+  try {
+    const { data, error } = await authClient.rpc('rellano_get_my_profile');
+    if (error) throw error;
+    const profile = Array.isArray(data) ? data[0] : data;
+    if (!profile || !state.currentUser.isLoggedIn) return;
+    if (profile.display_name) state.currentUser.name = profile.display_name;
+    const avatar = profileAvatarUrl(profile.avatar_path);
+    if (avatar) state.currentUser.avatar = avatar;
+    state.currentUser.avatarPath = profile.avatar_path || null;
+    renderAuthHeader();
+    if (state.activeTab === 'ajustes') renderProfile();
+    lucide.createIcons();
+  } catch (error) {
+    console.error('No se pudo cargar el perfil:', error);
+  }
+}
+
+// Guarda el nombre y, si se indica, la foto ya subida. Devuelve true si se guardó.
+async function saveProfileRemote(avatarPath = null) {
+  if (!authClient || !state.currentUser.isLoggedIn) return false;
+  try {
+    const { error } = await authClient.rpc('rellano_save_profile', { p_name: state.currentUser.name, p_avatar_path: avatarPath });
+    if (error) throw error;
+    if (avatarPath) state.currentUser.avatarPath = avatarPath;
+    return true;
+  } catch (error) {
+    console.error('No se pudo guardar el perfil:', error);
+    return false;
+  }
+}
+
 function friendshipWith(userId) {
   const me = state.currentUser.id;
   return community.friendships.find(f => (f.requester_id === me && f.addressee_id === userId) || (f.addressee_id === me && f.requester_id === userId));
@@ -21,7 +55,7 @@ function refreshSocial() {
   community.loadingSocial = (async () => {
     try {
       const [profiles, friendships] = await Promise.all([
-        authClient.from('rellano_profiles').select('id, display_name, portal').order('display_name').limit(1000),
+        authClient.from('rellano_profiles').select('id, display_name, portal, avatar_path').order('display_name').limit(1000),
         authClient.from('rellano_friendships').select('id, requester_id, addressee_id, status').limit(1000)
       ]);
       if (profiles.error) throw profiles.error;
@@ -33,7 +67,7 @@ function refreshSocial() {
         .filter(f => f.status === 'accepted')
         .map(f => f.requester_id === state.currentUser.id ? f.addressee_id : f.requester_id)
         .filter(id => community.profiles.has(id))
-        .map(id => ({ id, remoteId: id, name: cmName(id), portal: '', avatar: defaultNeighborAvatar }));
+        .map(id => ({ id, remoteId: id, name: cmName(id), portal: '', avatar: cmAvatar(id) }));
       community.contactsReady = true;
       document.getElementById('social-status').textContent = '';
     } catch (error) {
@@ -79,7 +113,7 @@ function personCard(profile, actions) {
   const card = cmEl('div', null, 'p-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 flex flex-col justify-between gap-3');
   const row = cmEl('div', null, 'flex items-center gap-3');
   const img = cmEl('img', null, 'w-12 h-12 rounded-full object-cover border border-slate-200');
-  img.src = defaultNeighborAvatar;
+  img.src = cmAvatar(profile.id);
   img.alt = '';
   const text = cmEl('div', null, 'min-w-0');
   text.append(cmEl('h4', profile.display_name, 'text-sm font-bold text-slate-900 truncate', true));
@@ -163,7 +197,7 @@ function requestCard(profile, friendship) {
   const card = cmEl('div', null, 'p-3 rounded-2xl border border-slate-200/80 bg-white shadow-xs flex flex-col gap-3');
   const row = cmEl('div', null, 'flex items-center gap-3');
   const img = cmEl('img', null, 'w-16 h-16 rounded-xl object-cover border border-slate-200');
-  img.src = defaultNeighborAvatar;
+  img.src = cmAvatar(profile.id);
   img.alt = '';
   const text = cmEl('div', null, 'min-w-0');
   text.append(cmEl('h4', profile.display_name, 'text-sm font-bold text-slate-900 truncate', true));

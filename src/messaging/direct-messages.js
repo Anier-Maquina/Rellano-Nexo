@@ -8,10 +8,11 @@ function ensureDirectChat(userId) {
   const id = 'u-' + userId;
   let chat = state.chats.find(item => item.id === id);
   if (!chat) {
-    chat = { id, remoteId: userId, name: cmName(userId), portal: 'Vecino', avatar: defaultNeighborAvatar, online: false, unread: 0, messages: [] };
+    chat = { id, remoteId: userId, name: cmName(userId), portal: 'Vecino', avatar: cmAvatar(userId), online: false, unread: 0, messages: [] };
     state.chats.unshift(chat);
   }
   chat.name = cmName(userId);
+  chat.avatar = cmAvatar(userId);
   return chat;
 }
 

@@ -26,14 +26,12 @@ añade como URI de redirección autorizada la URL de callback indicada en el
 proveedor Google de Supabase. Introduce el ID y el secreto del cliente solo en
 la configuración del proveedor en Supabase, nunca en el código. Añade el origen
 de la aplicación en Google y sus URL de retorno exactas en Auth > URL
-Configuration de Supabase. El acceso con Google solicita el retorno exacto
-`https://rellano-nexo.netlify.app/`, también desde otros entornos. Añádelo a
+Configuration de Supabase. El acceso con Google solicita como retorno la URL de la propia aplicación (origen y ruta, o `https://rellano-nexo.netlify.app/` fuera de http/https). Añádelo a
 **Authentication > URL Configuration > Redirect URLs** en el proyecto compartido:
 si no está permitido, Supabase puede utilizar la URL predeterminada de Nexo. No
 cambies la Site URL compartida sin comprobar antes su efecto sobre Nexo. Consulta
 la [guía de Supabase para Google](https://supabase.com/docs/guides/auth/social-login/auth-google).
-En el primer acceso con Google se solicita portal, piso y dirección; después se conserva
-la sesión según la configuración de Supabase.
+El registro solo pide correo y contraseña (con confirmación de contraseña y verificación por correo) o `Crear cuenta con Google`; al verificar el correo o volver de Google el usuario entra directamente en el panel principal. Nombre, foto y domicilio se completan en Ajustes > Perfil. Para que Google y correo/contraseña lleguen a la misma cuenta, activa en Supabase la vinculación automática de identidades por correo verificado.
 
 ## Arquitectura y trabajo en equipo
 
@@ -84,11 +82,7 @@ abajo. Prueba los cambios de interfaz también en un navegador.
 Ejecuta [`comunidades_vecinales_supabase.sql`](comunidades_vecinales_supabase.sql)
 una sola vez en Supabase después de `comunidad_supabase.sql`, antes de publicar
 la interfaz. La migración no asigna ni modifica los contenidos existentes.
-En el registro se solicita calle y número, localidad, código postal y país. La
-dirección se conserva como borrador en los metadatos de autenticación hasta
-completar la adhesión en Ajustes; estos metadatos pueden formar parte del token
-de sesión. Tras guardar la comunidad, la aplicación intenta borrar el borrador.
-Las cuentas anteriores pueden completar su dirección en Ajustes.
+El domicilio se introduce en Ajustes > Perfil, no en el registro; las cuentas con un borrador anterior en los metadatos lo siguen precargando.
 
 La coincidencia exige calle y número, localidad, código postal y país iguales,
 ignorando mayúsculas y espacios repetidos. No corrige abreviaturas ni verifica
@@ -219,6 +213,10 @@ para que ocurra también con la app cerrada, ejecuta
 los secretos `rellano_project_url` y `rellano_service_role_key`, como indica el archivo): una tarea de
 pg_cron cada 30 minutos pide a la API de Storage que borre los archivos. Los adjuntos solo funcionan en
 chats reales.
+Para que el nombre y la foto de perfil se guarden y se conserven, ejecuta
+[`perfil_usuario_migracion.sql`](perfil_usuario_migracion.sql) (después de `comunidad_supabase.sql`):
+la foto se reduce a 256 px y va a un bucket público `rellano-avatars`, y el perfil guarda su ruta;
+al iniciar sesión se carga lo guardado. El domicilio ya se conserva con la migración de gobernanza vecinal.
 El trastero
 añade categoría, filtros y estado (disponible, reservado, vendido); contactar
 con el vendedor abre el chat interno.

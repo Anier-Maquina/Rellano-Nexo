@@ -21,7 +21,6 @@
       document.getElementById('app-shell').hidden = true;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-modal').classList.remove('hidden');
-      document.getElementById('google-profile-modal').classList.add('hidden');
       document.getElementById('auth-pass').value = '';
       setPasswordVisibility(false);
       if (hadSession) window.location.reload();
@@ -47,20 +46,13 @@
           return;
         }
         const metadata = data.user.user_metadata || {};
-        const isGoogle = data.user.app_metadata?.provider === 'google';
-        if (isGoogle && (!String(metadata.portal || '').trim() || !String(metadata.piso || '').trim())) {
-          document.getElementById('auth-modal').classList.add('hidden');
-          document.getElementById('google-profile-modal').classList.remove('hidden');
-          document.getElementById('google-portal').focus();
-          return;
-        }
-        const fullName = [metadata.full_name, metadata.nombre].find(value => typeof value === 'string' && value.trim())?.trim() || '';
+        const fullName = [metadata.full_name, metadata.name, metadata.nombre].find(value => typeof value === 'string' && value.trim())?.trim() || '';
         const parts = fullName.match(/^(.*?)\s*\((.*?)\)\s*$/);
         state.currentUser = {
           id: data.user.id,
-          name: (parts ? parts[1] : fullName) || data.user.email || 'Vecino',
+          name: (parts ? parts[1] : fullName) || String(data.user.email || '').split('@')[0] || 'Vecino',
           portal: parts ? parts[2] : (metadata.portal && metadata.piso ? `Portal ${metadata.portal}, ${metadata.piso}` : ''),
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+          avatar: [metadata.avatar_url, metadata.picture].find(value => typeof value === 'string' && value.startsWith('https://')) || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
           isLoggedIn: true,
           bio: ''
         };
@@ -68,7 +60,6 @@
         document.getElementById('auth-pass').value = '';
         setPasswordVisibility(false);
         document.getElementById('auth-modal').classList.add('hidden');
-        document.getElementById('google-profile-modal').classList.add('hidden');
         document.getElementById('app-shell').hidden = false;
         document.getElementById('app-shell').classList.remove('hidden');
         renderAll();
@@ -134,17 +125,15 @@
           const { data, error } = await authClient.auth.getUser();
           if (error) throw error;
           if (!data.user?.email_confirmed_at) throw new Error('El correo no está confirmado');
-          const { error: signOutError } = await authClient.auth.signOut({ scope: 'local' });
-          if (signOutError) throw signOutError;
-          showSignedOut();
-          setAuthMode('login');
-          showAuthStatus('Cuenta creada con éxito. Inicia sesión.');
-          document.getElementById('auth-email').focus();
+          processingConfirmation = false;
+          await verifySession();
+          showHomePanel();
+          if (!state.currentUser.isLoggedIn) throw new Error('No se pudo abrir la sesión');
         } catch (error) {
           console.error('Error al confirmar la cuenta:', error);
           showSignedOut();
           setAuthMode('login');
-          showAuthStatus('No se pudo completar la confirmación. Comprueba el enlace e inicia sesión o vuelve a intentarlo.');
+          showAuthStatus('No se pudo completar la verificación. Comprueba el enlace e inicia sesión o vuelve a intentarlo.');
         } finally {
           processingConfirmation = false;
           setAuthBusy(false);
@@ -172,56 +161,13 @@
       try {
         const { error } = await authClient.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: 'https://rellano-nexo.netlify.app/' }
+          options: { redirectTo: /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://rellano-nexo.netlify.app/' }
         });
         if (error) throw error;
       } catch (error) {
         console.error('Error al acceder con Google:', error);
         showAuthStatus('No se pudo completar el acceso con Google. Vuelve a intentarlo.');
         setAuthBusy(false);
-      }
-    }
-
-    async function completeGoogleProfile(event) {
-      event.preventDefault();
-      const portal = document.getElementById('google-portal').value.trim();
-      const piso = document.getElementById('google-piso').value.trim();
-      const address = readRegistrationAddress('google');
-      const errorElement = document.getElementById('google-profile-error');
-      if (!portal || !piso || !validRegistrationAddress(address)) {
-        errorElement.textContent = 'Indica tu portal, piso y dirección completa.';
-        return;
-      }
-      const submit = document.getElementById('google-profile-submit');
-      const logout = document.getElementById('google-profile-logout');
-      submit.disabled = true;
-      logout.disabled = true;
-      errorElement.textContent = '';
-      try {
-        const { error } = await authClient.auth.updateUser({ data: { portal, piso, tipo_cuenta: 'vecino', origen: 'rellano', rellano_address_draft: address } });
-        if (error) throw error;
-        await verifySession();
-      } catch (error) {
-        console.error('Error al completar el perfil:', error);
-        errorElement.textContent = 'No se pudo guardar tu perfil. Vuelve a intentarlo.';
-      } finally {
-        submit.disabled = false;
-        logout.disabled = false;
-      }
-    }
-
-    async function logoutGoogleProfile() {
-      const button = document.getElementById('google-profile-logout');
-      button.disabled = true;
-      try {
-        const { error } = await authClient.auth.signOut();
-        if (error) throw error;
-        showSignedOut();
-      } catch (error) {
-        console.error('Error al cerrar sesión:', error);
-        document.getElementById('google-profile-error').textContent = 'No se pudo cerrar la sesión. Vuelve a intentarlo.';
-      } finally {
-        button.disabled = false;
       }
     }
 
@@ -256,14 +202,13 @@
       const isSignup = mode === 'signup';
       setPasswordVisibility(false);
       document.getElementById('auth-pass').autocomplete = isSignup ? 'new-password' : 'current-password';
-      document.getElementById('auth-name').required = isSignup;
-      document.getElementById('auth-portal').required = isSignup;
-      document.getElementById('auth-piso').required = isSignup;
-      ['street', 'city', 'postal', 'country'].forEach(field => { document.getElementById('auth-' + field).required = isSignup; });
+      document.getElementById('auth-pass2').required = isSignup;
+      document.getElementById('auth-pass2').value = '';
       showAuthStatus('');
       document.getElementById('auth-modal-title').textContent = isSignup ? 'Crear Cuenta Vecinal' : 'Iniciar Sesión en El Rellano';
-      document.getElementById('signup-name-field').classList.toggle('hidden', !isSignup);
-      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Registrarme en el Rellano' : 'Entrar al Rellano';
+      document.getElementById('signup-confirm-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Crear cuenta' : 'Entrar al Rellano';
+      document.getElementById('auth-google-btn').textContent = isSignup ? 'Crear cuenta con Google' : 'Continuar con Google';
 
       document.getElementById('tab-login-btn').className = !isSignup
         ? 'py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all'
@@ -273,21 +218,9 @@
         : 'py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all';
     }
 
-    /**
-     * @typedef {{street: string, city: string, postal: string, country: string}} ResidenceAddress
-     */
-
-    /** @param {string} prefix @returns {ResidenceAddress} */
-    function readRegistrationAddress(prefix) {
-      return Object.fromEntries(['street', 'city', 'postal', 'country'].map(field =>
-        [field, document.getElementById(prefix + '-' + field).value.trim()]));
-    }
-
-    /** @param {ResidenceAddress} address */
-    function validRegistrationAddress(address) {
-      return Boolean(address.street && address.city && address.postal && address.country.length >= 2
-        && address.street.length <= 150 && address.city.length <= 100
-        && address.postal.length <= 20 && address.country.length <= 100);
+    // Tras entrar, el usuario aterriza en el panel principal.
+    function showHomePanel() {
+      if (state.currentUser.isLoggedIn && typeof switchTab === 'function') switchTab('inicio');
     }
 
     async function handleAuthSubmit(e) {
@@ -298,16 +231,12 @@
       }
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-pass').value;
-      const name = document.getElementById('auth-name').value.trim();
-      const portal = document.getElementById('auth-portal').value.trim();
-      const piso = document.getElementById('auth-piso').value.trim();
-      const address = readRegistrationAddress('auth');
-      if (authMode === 'signup' && (!name || !portal || !piso || !validRegistrationAddress(address))) {
-        showAuthStatus('Para registrarte indica tu nombre, portal, piso y dirección completa.');
-        return;
-      }
       if (authMode === 'signup' && password.length < 8) {
         showAuthStatus('La contraseña debe tener al menos 8 caracteres.');
+        return;
+      }
+      if (authMode === 'signup' && password !== document.getElementById('auth-pass2').value) {
+        showAuthStatus('Las contraseñas no coinciden.');
         return;
       }
       setAuthBusy(true);
@@ -320,7 +249,7 @@
             password,
             options: {
               emailRedirectTo: new URL('?rellano_confirm=signup', location.origin + location.pathname).href,
-              data: { full_name: `${name} (Portal ${portal}, ${piso})`, tipo_cuenta: 'vecino', portal, piso, origen: 'rellano', rellano_address_draft: address }
+              data: { tipo_cuenta: 'vecino', origen: 'rellano' }
             }
           })
           : await authClient.auth.signInWithPassword({ email, password });
@@ -330,10 +259,11 @@
           return;
         }
         if (!result.data.session) {
-          showAuthStatus('Comprueba tu correo para confirmar la cuenta antes de iniciar sesión.');
+          showAuthStatus('Te hemos enviado un correo de verificación. Ábrelo para activar tu cuenta y entrar en El Rellano.');
           return;
         }
         await verifySession();
+        showHomePanel();
       } catch (error) {
         console.error('Error de autenticación:', error);
         showAuthStatus('No se pudo completar el acceso. Comprueba tus datos y vuelve a intentarlo.');
