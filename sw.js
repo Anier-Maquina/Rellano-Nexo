@@ -1,4 +1,4 @@
-const CACHE = 'rellano-v35';
+const CACHE = 'rellano-v37';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,11 +13,11 @@ const APP_SHELL = [
   './src/messaging/chat-ui.js?v=4',
   './src/monetization/shared-storage.js?v=1',
   './src/social/community-state.js?v=2',
-  './src/social/social.js?v=7',
+  './src/social/social.js?v=8',
   './src/messaging/direct-messages.js?v=5',
   './src/messaging/attachments.js?v=4',
   './src/community/board.js?v=1',
-  './src/community/residence.js?v=2',
+  './src/community/residence.js?v=3',
   './src/monetization/business-ads.js?v=1',
   './legal/privacidad.html',
   './legal/seguridad-datos.html',

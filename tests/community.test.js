@@ -173,7 +173,7 @@ test('residence must be checked before requesting access and invalid invitations
   }
   context.authClient.rpc = async (name, args) => {
     calls.push({ name, args });
-    if (name === 'rellano_find_building') return { data: true, error: null };
+    if (name === 'rellano_find_building' || name === 'rellano_register_residence_interest') return { data: true, error: null };
     if (name === 'rellano_request_residence') return { error: { message: 'Código de invitación incorrecto' } };
     throw new Error('RPC inesperada');
   };
@@ -182,8 +182,9 @@ test('residence must be checked before requesting access and invalid invitations
   await context.checkResidence();
   document.getElementById('residence-invitation').value = 'bad';
   await context.saveResidence({ preventDefault() {} });
-  assert.equal(calls[1].name, 'rellano_request_residence');
-  assert.equal(calls[1].args.p_invitation, 'bad');
+  const request = calls.find(call => call.name === 'rellano_request_residence');
+  assert.equal(request.args.p_invitation, 'bad');
+  assert.equal(calls.some(call => call.name === 'rellano_register_residence_interest'), true);
   assert.equal(document.getElementById('residence-status').textContent, 'Código de invitación incorrecto');
 });
 
@@ -196,7 +197,7 @@ test('a changed address invalidates the previously checked community', async () 
   await context.checkResidence();
   document.getElementById('residence-street').value = 'Calle Dos 2';
   await context.saveResidence({ preventDefault() {} });
-  assert.deepEqual(calls, ['rellano_find_building']);
+  assert.deepEqual(calls, ['rellano_find_building', 'rellano_register_residence_interest']);
   assert.match(document.getElementById('residence-status').textContent, /Comprueba la dirección/);
 });
 

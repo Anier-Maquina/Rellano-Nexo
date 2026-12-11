@@ -217,6 +217,12 @@ Para que el nombre y la foto de perfil se guarden y se conserven, ejecuta
 [`perfil_usuario_migracion.sql`](perfil_usuario_migracion.sql) (después de `comunidad_supabase.sql`):
 la foto se reduce a 256 px y va a un bucket público `rellano-avatars`, y el perfil guarda su ruta;
 al iniciar sesión se carga lo guardado. El domicilio ya se conserva con la migración de gobernanza vecinal.
+Para invitar vecinos y conservar la preferencia de notificaciones, ejecuta después
+[`comunidad_invitaciones_vecinos_migracion.sql`](comunidad_invitaciones_vecinos_migracion.sql)
+(tras la de gobernanza y la de perfil): al comprobar una dirección con comunidad, la persona se registra como
+candidata; el administrador ve la lista en «Tu comunidad» (bajo «Publicar circular») y con el botón «Invitar»
+junto a «Salir de la comunidad» en Ajustes, y al invitarla la persona recibe el código al volver a comprobar su dirección.
+Las historias siguen siendo de demostración y no se conservan.
 El trastero
 añade categoría, filtros y estado (disponible, reservado, vendido); contactar
 con el vendedor abre el chat interno.

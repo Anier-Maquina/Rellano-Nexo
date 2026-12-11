@@ -1,4 +1,4 @@
-const residenceState = { checked: null, exists: false, initialized: false, busy: false, current: null, requestStatus: null };
+const residenceState = { checked: null, exists: false, initialized: false, busy: false, current: null, requestStatus: null, prospects: [], inviteOpen: false };
 
 /** @returns {ResidenceAddress} */
 function residenceAddress() {
@@ -54,6 +54,10 @@ async function checkResidence() {
     }
     residenceState.checked = JSON.stringify(address);
     residenceState.exists = data;
+    // Registra el interés para que el administrador vea a la persona y pueda invitarla.
+    Promise.resolve().then(() => authClient.rpc('rellano_register_residence_interest', residenceParams(address))).then(({ error: interestError }) => {
+      if (interestError) console.error('No se pudo registrar la dirección para invitaciones:', interestError);
+    }).catch(interestError => console.error('No se pudo registrar la dirección para invitaciones:', interestError));
     document.getElementById('residence-join').classList.toggle('hidden', !data);
     document.getElementById('residence-submit').disabled = false;
     document.getElementById('residence-submit').textContent = data ? 'Solicitar acceso' : 'Crear comunidad';
@@ -157,6 +161,17 @@ function renderResidence(current, electionData) {
     details.append(code);
   }
   details.append(residenceButton('Salir de la comunidad', leaveResidence));
+  if (admin) {
+    const invite = residenceButton('Invitar', toggleResidenceInvite);
+    invite.className += ' ml-2';
+    invite.setAttribute('aria-expanded', String(residenceState.inviteOpen));
+    details.append(invite);
+    const inviteList = residenceElement('div', null, 'mt-3 space-y-2');
+    inviteList.id = 'residence-invite-list';
+    inviteList.hidden = !residenceState.inviteOpen;
+    details.append(inviteList);
+  }
+  renderNewNeighbors();
   const requests = electionData.requests || [];
   if (requests.length) {
     requestsPanel.append(residenceElement('h4', 'Solicitudes de acceso a la comunidad', 'font-bold text-slate-900'));
@@ -223,6 +238,23 @@ async function refreshResidence() {
     if (!state.currentUser.isLoggedIn || state.currentUser.id !== userId) return false;
     residenceState.current = current.data;
     residenceState.requestStatus = request.data?.status || null;
+    residenceState.prospects = [];
+    let invitationCode = null;
+    // Las listas de invitación son opcionales: si la migración aún no existe, el resto de la comunidad sigue funcionando.
+    try {
+      if (current.data?.admin_id === userId) {
+        const prospects = await authClient.rpc('rellano_residence_prospects');
+        if (prospects.error) throw prospects.error;
+        residenceState.prospects = Array.isArray(prospects.data) ? prospects.data : [];
+      } else if (!current.data) {
+        const invitation = await authClient.rpc('rellano_my_invitation');
+        if (invitation.error) throw invitation.error;
+        invitationCode = invitation.data?.invitation_code || null;
+      }
+    } catch (inviteError) {
+      console.error('No se pudieron cargar las invitaciones de la comunidad:', inviteError);
+    }
+    if (!state.currentUser.isLoggedIn || state.currentUser.id !== userId) return false;
     if (!residenceState.initialized) {
       const address = current.data || state.residenceDraft;
       if (address) {
@@ -237,9 +269,15 @@ async function refreshResidence() {
       document.getElementById('residence-details').replaceChildren();
       document.getElementById('residence-requests').replaceChildren();
       document.getElementById('residence-election').replaceChildren();
-      status.textContent = residenceState.requestStatus === 'pending'
-        ? 'Tu solicitud está pendiente de aprobación por el administrador de la comunidad.'
-        : 'Comprueba tu dirección para crear una comunidad o solicitar acceso con invitación.';
+      renderNewNeighbors();
+      if (invitationCode) {
+        document.getElementById('residence-invitation').value = invitationCode;
+        status.textContent = 'El administrador de tu comunidad te ha enviado una invitación. Comprueba tu dirección y solicita el acceso.';
+      } else {
+        status.textContent = residenceState.requestStatus === 'pending'
+          ? 'Tu solicitud está pendiente de aprobación por el administrador de la comunidad.'
+          : 'Comprueba tu dirección para crear una comunidad o solicitar acceso con invitación.';
+      }
       if (state.residenceDraft && state.activeTab !== 'ajustes') switchTab('ajustes');
     }
     return true;
@@ -247,6 +285,67 @@ async function refreshResidence() {
     console.error('No se pudo cargar la comunidad vecinal:', error);
     status.textContent = 'No se pudo cargar la comunidad vecinal. Comprueba la conexión y la migración de Supabase.';
     return false;
+  }
+}
+
+function toggleResidenceInvite() {
+  residenceState.inviteOpen = !residenceState.inviteOpen;
+  const list = document.getElementById('residence-invite-list');
+  if (list) list.hidden = !residenceState.inviteOpen;
+  document.querySelector('#residence-details button[aria-expanded]')?.setAttribute('aria-expanded', String(residenceState.inviteOpen));
+  renderNewNeighbors();
+}
+
+function newNeighborCard(person) {
+  const card = residenceElement('div', null, 'flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200');
+  const avatar = residenceElement('img', null, 'w-10 h-10 rounded-full object-cover bg-slate-200');
+  avatar.src = profileAvatarUrl(person.avatar_path) || defaultNeighborAvatar;
+  avatar.alt = '';
+  const info = residenceElement('div', null, 'min-w-0 flex-1');
+  info.append(
+    residenceElement('p', person.name, 'text-sm font-semibold text-slate-800 truncate'),
+    residenceElement('p', person.requested ? 'Solicitud de acceso pendiente' : person.invited ? 'Invitación enviada' : 'Nuevo en tu dirección', 'text-xs text-slate-500')
+  );
+  card.append(avatar, info);
+  if (!person.invited) card.append(residenceButton('Enviar invitación', () => inviteProspect(person.id)));
+  return card;
+}
+
+// Pinta la lista de personas con la dirección de la comunidad en «Tu comunidad» y en el panel de invitar de Ajustes.
+function renderNewNeighbors() {
+  const admin = residenceState.current?.admin_id === state.currentUser.id;
+  const people = admin ? residenceState.prospects : [];
+  const board = document.getElementById('cm-new-neighbors');
+  if (board) {
+    board.replaceChildren();
+    board.hidden = !people.length;
+    if (people.length) {
+      board.append(residenceElement('h3', `Nuevos vecinos con la dirección de tu comunidad (${people.length})`, 'font-bold text-slate-800 text-sm'));
+      people.forEach(person => board.append(newNeighborCard(person)));
+    }
+  }
+  const list = document.getElementById('residence-invite-list');
+  if (list) {
+    list.replaceChildren();
+    if (!people.length) list.append(residenceElement('p', 'Aún no hay personas con la dirección de tu comunidad.', 'text-sm text-slate-500'));
+    else people.forEach(person => list.append(newNeighborCard(person)));
+  }
+}
+
+async function inviteProspect(userId) {
+  if (residenceState.busy) return;
+  residenceState.busy = true;
+  const status = document.getElementById('residence-status');
+  try {
+    const { error } = await authClient.rpc('rellano_invite_prospect', { p_user: userId });
+    if (error) throw error;
+    await refreshResidence();
+    status.textContent = 'Invitación enviada. La persona la verá al comprobar su dirección.';
+  } catch (error) {
+    console.error('No se pudo enviar la invitación:', error);
+    status.textContent = 'No se pudo enviar la invitación. Vuelve a intentarlo.';
+  } finally {
+    residenceState.busy = false;
   }
 }
 

@@ -659,6 +659,7 @@
 
             <section id="cm-panel-board" role="tabpanel" aria-labelledby="cm-tab-board" class="mt-4 space-y-3">
               <button type="button" onclick="openCommunityPostForm('circular')" class="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold">Publicar circular</button>
+              <div id="cm-new-neighbors" hidden class="space-y-2" aria-live="polite"></div>
               <div id="cm-board-list" class="space-y-3"></div>
             </section>
 
@@ -1233,11 +1234,11 @@
   <script src="src/messaging/chat-ui.js?v=4" onerror="document.getElementById('auth-status').textContent = 'No se pudo cargar la mensajería. Recarga la página.'"></script>
   <script src="src/monetization/shared-storage.js?v=1" onerror="document.getElementById('storage-open').disabled = true; document.getElementById('storage-wall').textContent = 'No se pudo cargar el trastero. Recarga la página.'"></script>
   <script src="src/social/community-state.js?v=2" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
-  <script src="src/social/social.js?v=7" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
+  <script src="src/social/social.js?v=8" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
   <script src="src/messaging/direct-messages.js?v=5" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la mensajería. Recarga la página.'"></script>
   <script src="src/messaging/attachments.js?v=4" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar los adjuntos. Recarga la página.'"></script>
   <script src="src/community/board.js?v=1" onerror="document.getElementById('cm-status').textContent = 'No se pudo cargar la comunidad. Recarga la página.'"></script>
-  <script src="src/community/residence.js?v=2" onerror="document.getElementById('residence-status').textContent = 'No se pudo cargar la gestión de comunidad. Recarga la página.'"></script>
+  <script src="src/community/residence.js?v=3" onerror="document.getElementById('residence-status').textContent = 'No se pudo cargar la gestión de comunidad. Recarga la página.'"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(error => console.error('Service worker no registrado:', error)));

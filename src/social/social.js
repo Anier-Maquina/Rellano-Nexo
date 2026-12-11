@@ -22,6 +22,7 @@ async function loadMyProfile() {
     const avatar = profileAvatarUrl(profile.avatar_path);
     if (avatar) state.currentUser.avatar = avatar;
     state.currentUser.avatarPath = profile.avatar_path || null;
+    if (typeof profile.notifications_enabled === 'boolean') state.notificationsEnabled = profile.notifications_enabled;
     renderAuthHeader();
     if (state.activeTab === 'ajustes') renderProfile();
     lucide.createIcons();
@@ -34,7 +35,7 @@ async function loadMyProfile() {
 async function saveProfileRemote(avatarPath = null) {
   if (!authClient || !state.currentUser.isLoggedIn) return false;
   try {
-    const { error } = await authClient.rpc('rellano_save_profile', { p_name: state.currentUser.name, p_avatar_path: avatarPath });
+    const { error } = await authClient.rpc('rellano_save_profile', { p_name: state.currentUser.name, p_avatar_path: avatarPath, p_notifications: state.notificationsEnabled });
     if (error) throw error;
     if (avatarPath) state.currentUser.avatarPath = avatarPath;
     return true;
