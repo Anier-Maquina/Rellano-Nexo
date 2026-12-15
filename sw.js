@@ -1,4 +1,4 @@
-const CACHE = 'rellano-v37';
+const CACHE = 'rellano-v40';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,15 +6,15 @@ const APP_SHELL = [
   './src/core/i18n.js?v=3',
   './src/core/app.js?v=3',
   './src/auth/authentication.js?v=3',
-  './src/social/feed.js?v=2',
+  './src/social/feed.js?v=3',
   './src/monetization/amazon-shopping.js?v=1',
   './src/monetization/nexo-services.js?v=1',
   './src/monetization/carousel.js?v=1',
-  './src/messaging/chat-ui.js?v=4',
+  './src/messaging/chat-ui.js?v=6',
   './src/monetization/shared-storage.js?v=1',
-  './src/social/community-state.js?v=2',
-  './src/social/social.js?v=8',
+  './src/social/community-state.js?v=4',
   './src/messaging/direct-messages.js?v=5',
+  './src/social/social.js?v=9',
   './src/messaging/attachments.js?v=4',
   './src/community/board.js?v=1',
   './src/community/residence.js?v=3',

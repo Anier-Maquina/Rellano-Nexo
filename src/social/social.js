@@ -69,6 +69,7 @@ function refreshSocial() {
         .map(f => f.requester_id === state.currentUser.id ? f.addressee_id : f.requester_id)
         .filter(id => community.profiles.has(id))
         .map(id => ({ id, remoteId: id, name: cmName(id), portal: '', avatar: cmAvatar(id) }));
+      state.neighbors.forEach(neighbor => ensureDirectChat(neighbor.remoteId));
       community.contactsReady = true;
       document.getElementById('social-status').textContent = '';
     } catch (error) {
@@ -301,33 +302,55 @@ function renderInterestGroups() {
     const menu = moderationMenu('group', group.id, group.owner_id);
     if (menu) card.append(menu);
     const header = cmEl('div', null, 'flex items-center gap-3');
+    const avatar = cmEl('div', null, 'w-12 h-12 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center shrink-0 overflow-hidden border border-slate-200');
     if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(group.photo || '')) {
       const photo = document.createElement('img');
       photo.src = group.photo;
-      photo.alt = '';
-      photo.className = 'w-12 h-12 rounded-full object-cover shrink-0 border border-slate-200';
-      header.append(photo);
+      photo.alt = `Foto de ${group.name}`;
+      photo.className = 'w-full h-full object-cover';
+      avatar.append(photo);
+    } else {
+      avatar.textContent = (group.name || '?').trim().charAt(0).toUpperCase();
     }
-    header.append(cmEl('h3', group.name, 'font-bold text-slate-900 break-words min-w-0', true));
+    const title = cmEl('h3', group.name, 'font-bold text-slate-900 break-words min-w-0 flex-1', true);
+    const viewButton = cmButton('Ver grupo', 'shrink-0 px-4 py-2 rounded-xl bg-white border border-brand-600 text-brand-700 text-sm font-semibold hover:bg-brand-50', () => openInterestGroup(group.id));
+    if (interestGroups.mineOnly) header.append(avatar, title, viewButton);
+    else header.append(avatar, title);
     card.append(header);
     card.append(cmEl('p', group.description, 'text-sm text-slate-600 whitespace-pre-wrap break-words', true));
-    card.append(cmButton('Ver grupo', 'px-4 py-2 rounded-xl bg-white border border-brand-600 text-brand-700 text-sm font-semibold hover:bg-brand-50', () => openInterestGroup(group.id)));
+    if (!interestGroups.mineOnly) card.append(viewButton);
     const admin = group.owner_id === state.currentUser.id;
     const myMembership = interestGroups.members.find(member => member.group_id === group.id && member.user_id === state.currentUser.id);
     if (admin) {
       card.append(cmEl('p', 'Eres administrador de este grupo', 'text-xs font-semibold text-brand-700'));
       const pending = interestGroups.members.filter(member => member.group_id === group.id && member.status === 'pending');
-      card.append(cmEl('h4', 'Solicitudes de entrada', 'text-sm font-bold text-slate-800'));
-      if (!pending.length) card.append(cmEl('p', 'No hay solicitudes pendientes.', 'text-xs text-slate-500'));
-      pending.forEach(member => {
-        const row = cmEl('div', null, 'flex flex-wrap items-center gap-2 p-2 rounded-xl bg-white');
-        row.append(cmEl('span', cmName(member.user_id), 'flex-1 min-w-0 text-sm font-semibold', true));
-        row.append(
-          cmButton('Aceptar', 'px-3 py-2 bg-brand-600 text-white text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, true)),
-          cmButton('Rechazar', 'px-3 py-2 bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, false))
-        );
-        card.append(row);
-      });
+      if (interestGroups.mineOnly) {
+        const expanded = interestGroups.expandedRequests.has(group.id);
+        const toggle = cmButton(`Solicitudes de entrada${pending.length ? ` (${pending.length})` : ''}`, 'w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-100', () => {
+          if (interestGroups.expandedRequests.has(group.id)) interestGroups.expandedRequests.delete(group.id);
+          else interestGroups.expandedRequests.add(group.id);
+          renderInterestGroups();
+        });
+        toggle.setAttribute('aria-expanded', String(expanded));
+        card.append(toggle);
+        if (expanded) {
+          const requests = cmEl('div', null, 'space-y-2');
+          if (!pending.length) requests.append(cmEl('p', 'No hay solicitudes pendientes.', 'text-xs text-slate-500'));
+          pending.forEach(member => {
+            const row = cmEl('div', null, 'flex flex-wrap items-center gap-2 p-2 rounded-xl bg-white');
+            const photo = cmEl('img', null, 'w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0');
+            photo.src = cmAvatar(member.user_id);
+            photo.alt = '';
+            row.append(photo, cmEl('span', cmName(member.user_id), 'flex-1 min-w-0 text-sm font-semibold', true));
+            row.append(
+              cmButton('Aceptar', 'px-3 py-2 bg-brand-600 text-white text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, true)),
+              cmButton('Eliminar', 'px-3 py-2 bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, false))
+            );
+            requests.append(row);
+          });
+          card.append(requests);
+        }
+      }
     } else if (myMembership?.status === 'accepted') {
       card.append(cmEl('p', 'Eres miembro', 'text-xs font-semibold text-brand-700'));
       card.append(cmButton('Salir del grupo', cmSecondary, () => leaveInterestGroup(group.id)));
@@ -475,10 +498,13 @@ function renderGroupDetail() {
       if (!pending.length) body.append(cmEl('p', 'No hay solicitudes pendientes.', 'text-xs text-slate-500'));
       pending.forEach(member => {
         const row = cmEl('div', null, 'flex flex-wrap items-center gap-2 p-2 rounded-xl bg-slate-50');
-        row.append(cmEl('span', cmName(member.user_id), 'flex-1 min-w-0 text-sm font-semibold', true));
+        const photo = cmEl('img', null, 'w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0');
+        photo.src = cmAvatar(member.user_id);
+        photo.alt = '';
+        row.append(photo, cmEl('span', cmName(member.user_id), 'flex-1 min-w-0 text-sm font-semibold', true));
         row.append(
           cmButton('Aceptar', 'px-3 py-2 bg-brand-600 text-white text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, true)),
-          cmButton('Rechazar', 'px-3 py-2 bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, false))
+          cmButton('Eliminar', 'px-3 py-2 bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg', () => respondInterestGroup(group.id, member.user_id, false))
         );
         body.append(row);
       });
@@ -596,6 +622,6 @@ function leaveInterestGroup(id) {
 }
 
 function respondInterestGroup(group, user, accept) {
-  return interestGroupAction('rellano_respond_interest_group', { p_group: group, p_user: user, p_accept: accept }, accept ? 'Solicitud aceptada' : 'Solicitud rechazada');
+  return interestGroupAction('rellano_respond_interest_group', { p_group: group, p_user: user, p_accept: accept }, accept ? 'Solicitud aceptada' : 'Solicitud eliminada');
 }
 

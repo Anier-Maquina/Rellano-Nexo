@@ -7,9 +7,10 @@ el panel alternativo se puede cerrar con «Volver».
 La barra del inicio permite seleccionar «Tu comunidad» o «Público». «Público»
 consulta las publicaciones abiertas de cualquier comunidad y permite solicitar
 amistad con sus autores; el botón de grupos lleva al catálogo compartido. Se
-muestran las 50 publicaciones más recientes. El feed de «Tu comunidad» conserva
-contenido de demostración; el feed privado de Supabase protege las publicaciones
-reales por pertenencia, pero aún no está conectado a ese compositor.
+muestran las 50 publicaciones más recientes. «Tu comunidad» carga y publica en
+Supabase según la comunidad verificada; los likes y comentarios son persistentes
+y visibles solo donde la publicación es accesible. Las conversaciones de grupo
+permiten escoger vecinos o contactos directos.
 
 La página carga el script de Google AdSense al abrirse, también antes de iniciar
 sesión. Antes de publicar, revisa la configuración de privacidad y los requisitos
@@ -41,11 +42,11 @@ La reorganización sigue estas fases:
    navegación y arranque; `src/core/i18n.js` gestiona idiomas.
    `src/auth/authentication.js` gestiona sesión, registro y perfil de Google;
    sus puntos de entrada incluyen `initAuth`, `verifySession` y `logoutUser`.
-2. **Social, mensajes y comunidad:** `src/social/feed.js` contiene el feed de
-   demostración; `src/social/community-state.js` mantiene estado, utilidades,
-   moderación y arranque; `src/social/social.js` gestiona perfiles, amistades
-   y grupos. `src/messaging/chat-ui.js` contiene la interfaz de chat y
-   `src/messaging/direct-messages.js` la sincronización y envío mediante
+2. **Social, mensajes y comunidad:** `src/social/feed.js` gestiona el muro
+   comunitario persistente y el feed público; `src/social/community-state.js`
+   mantiene estado, utilidades y arranque; `src/social/social.js` gestiona
+   moderación, perfiles, amistades y grupos. `src/messaging/chat-ui.js`
+   contiene la interfaz; `src/messaging/direct-messages.js` sincroniza y envía mediante
    Supabase. Los mensajes se consultan cada seis segundos: no hay una
    suscripción Supabase Realtime. `src/community/board.js` administra tablón y
    documentos, y `src/community/residence.js` las direcciones, invitaciones y
@@ -123,11 +124,18 @@ la visibilidad global del tablón y el trastero sigue aplicándose.
 ## Base de datos del feed dual
 
 Ejecuta [`feed_dual_supabase.sql`](feed_dual_supabase.sql) una sola vez después
-de `comunidad_supabase.sql` y `comunidades_vecinales_supabase.sql`. Crea la tabla
-social `rellano_feed_posts`, independiente del tablón anterior; no modifica ni
-reasigna sus publicaciones o documentos. El ámbito Público consulta esta tabla;
-el compositor de «Tu comunidad» sigue siendo una demostración local. La
-migración no está desplegada ni validada en el proyecto real.
+de `comunidad_supabase.sql` y `comunidades_vecinales_supabase.sql`; después
+ejecuta [`feed_interacciones_migracion.sql`](feed_interacciones_migracion.sql).
+Crea la tabla social `rellano_feed_posts`, independiente del tablón anterior,
+y añade categorías, imágenes JPEG privadas (hasta 1 MB) y fondos al compositor
+de «Tu comunidad». Las imágenes se suben al bucket `rellano-feed-media` y se
+leen mediante enlaces firmados temporales; la política de inserción exige que
+la imagen exista y pertenezca al autor. Las
+publicaciones del muro se guardan en Supabase y aparecen en orden de fecha e ID
+descendentes. Likes y comentarios se guardan en tablas propias y RLS solo permite
+consultarlos para publicaciones visibles al usuario. Los comentarios aparecen
+plegados hasta pulsar «Comentar»; la migración requiere instalarse en Supabase
+antes de usar el nuevo compositor.
 
 Las publicaciones `public` son visibles, con sesión, para todos los usuarios,
 independientemente de la comunidad; los bloqueos siguen excluyendo el contenido
@@ -143,11 +151,12 @@ bloqueos se aplican también a autores y conexiones intermedias.
 El cliente puede consultar cada modo con `visibility = 'public'` o
 `visibility = 'community'`, ordenando por `created_at desc, id desc`; RLS aplica
 los permisos incluso si se omite el filtro. Para publicar se insertan `body`,
-`visibility` y, para el modo privado, el identificador de comunidad devuelto por
-`rellano_my_residence()` o `rellano_feed_current_community()`. El autor se
-asigna a partir de la sesión. Solo el autor puede editar el texto o eliminar su
-publicación; el ámbito y la comunidad no se pueden cambiar mediante UPDATE.
-Los índices cubren las dos direcciones de amistad y las consultas de cada feed.
+`visibility`, `category` y los datos de imagen/fondo; para el modo privado se
+usa el identificador de comunidad devuelto por `rellano_feed_current_community()`.
+El autor se asigna a partir de la sesión. Solo el autor puede editar el texto o
+eliminar su publicación; el ámbito y la comunidad no se pueden cambiar mediante
+UPDATE. Los índices cubren las dos direcciones de amistad y las consultas de
+cada feed.
 `tests/feed-db.test.js` usa la misma configuración opcional de PGlite indicada
 arriba; conviene validar también el plan y el rendimiento con datos reales.
 

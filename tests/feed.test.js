@@ -33,6 +33,110 @@ test('sponsors appear after every three matching posts, including the last', () 
   }
 });
 
+test('comments start collapsed, open on request, and posts render newest first', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'social', 'feed.js'), 'utf8');
+  const feed = { innerHTML: '', querySelectorAll: () => [] };
+  const context = vm.createContext({
+    document: { getElementById: () => feed },
+    state: { searchQuery: '', posts: [
+      { id: 'old', author: 'A', content: 'Antigua', category: 'Aviso', createdAt: '2026-01-01T10:00:00Z', images: [], comments: [] },
+      { id: 'new', author: 'B', content: 'Reciente', category: 'Aviso', createdAt: '2026-01-02T10:00:00Z', images: [], comments: [{ author: 'Vecina', text: 'Comentario' }] }
+    ] },
+    escapeHtml: value => String(value),
+    renderSponsoredSections() {},
+    lucide: { createIcons() {} }
+  });
+  vm.runInContext(code, context);
+
+  context.renderPosts();
+  assert.ok(feed.innerHTML.indexOf('Reciente') < feed.innerHTML.indexOf('Antigua'));
+  assert.match(feed.innerHTML, /id="comments-box-new" class="hidden"/);
+  context.toggleComments('new');
+  assert.match(feed.innerHTML, /id="comments-box-new" class="mt-3 pt-3 border-t border-slate-100 space-y-2\.5"/);
+  assert.match(feed.innerHTML, /Comentario/);
+});
+
+test('community feed loads newest posts and persisted likes/comments', async () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'social', 'feed.js'), 'utf8');
+  const elements = new Map();
+  const document = {
+    documentElement: { lang: 'es' },
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { innerHTML: '', textContent: '', querySelectorAll: () => [] });
+      return elements.get(id);
+    }
+  };
+  const queries = [];
+  const posts = [
+    { id: 'post-new', author_id: 'me', body: 'Nueva', created_at: '2026-02-02T10:00:00Z', category: 'Evento', image_path: 'me/00000000-0000-0000-0000-000000000001.jpg', text_on_image: true },
+    { id: 'post-old', author_id: 'neighbor', body: 'Anterior', created_at: '2026-02-01T10:00:00Z', category: 'Aviso', image_path: null, text_on_image: false }
+  ];
+  const likes = [{ post_id: 'post-new', user_id: 'me' }, { post_id: 'post-new', user_id: 'neighbor' }];
+  const comments = [{ id: 'comment', post_id: 'post-new', author_id: 'neighbor', body: 'De acuerdo', created_at: '2026-02-02T11:00:00Z' }];
+  const profiles = [
+    { id: 'me', display_name: 'Yo', portal: 'Portal 1', avatar_path: null },
+    { id: 'neighbor', display_name: 'Vecina', portal: 'Portal 2', avatar_path: null }
+  ];
+  const authClient = {
+    rpc: async () => ({ data: 'community-id', error: null }),
+    from(table) {
+      queries.push(table);
+      let orders = 0;
+      const query = {
+        select(fields) { queries.push([table, fields]); return this; },
+        eq(field, value) { assert.deepEqual([field, value], ['visibility', 'community']); return this; },
+        in() {
+          if (table === 'rellano_feed_post_likes') return Promise.resolve({ data: likes, error: null });
+          if (table === 'rellano_feed_comments') return this;
+          return Promise.resolve({ data: profiles, error: null });
+        },
+        order(field, options) {
+          orders++;
+          if (table === 'rellano_feed_posts') {
+            assert.deepEqual([field, options.ascending], [orders === 1 ? 'created_at' : 'id', false]);
+            return this;
+          }
+          if (orders === 2) return Promise.resolve({ data: comments, error: null });
+          return this;
+        },
+        async limit() { return { data: posts, error: null }; }
+      };
+      return query;
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'rellano-feed-media');
+        return {
+          async createSignedUrls(paths, expiresIn) {
+            assert.deepEqual(paths, ['me/00000000-0000-0000-0000-000000000001.jpg']);
+            assert.equal(expiresIn, 3600);
+            return { data: paths.map(path => ({ path, signedUrl: `https://signed.example/${path}`, error: null })), error: null };
+          }
+        };
+      }
+    }
+  };
+  const context = vm.createContext({
+    document, authClient,
+    state: { currentUser: { id: 'me', name: 'Yo', avatar: 'avatar', isLoggedIn: true }, searchQuery: '', posts: [] },
+    escapeHtml: value => String(value),
+    renderSponsoredSections() {},
+    cmAvatar: () => 'default-avatar'
+  });
+  vm.runInContext(code, context);
+
+  assert.equal(await context.loadCommunityFeed(), true);
+  assert.deepEqual(Array.from(context.state.posts, post => post.id), ['post-new', 'post-old']);
+  assert.deepEqual(Array.from(context.state.posts[0].images), ['https://signed.example/me/00000000-0000-0000-0000-000000000001.jpg']);
+  assert.ok(queries.some(([table, fields]) => table === 'rellano_feed_posts' && fields.includes('image_path') && !fields.includes('image_data')));
+  assert.equal(context.state.posts[0].likes, 2);
+  assert.equal(context.state.posts[0].likedByMe, true);
+  assert.equal(context.state.posts[0].comments[0].author, 'Vecina');
+  assert.match(document.getElementById('community-feed-status').textContent, /2 publicaciones recientes/);
+  assert.ok(queries.includes('rellano_feed_post_likes'));
+  assert.ok(queries.includes('rellano_feed_comments'));
+});
+
 test('app sharing uses the native selector and leaves cancellation closed', async () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'core', 'app.js'), 'utf8');
   const code = app.slice(app.indexOf('    const appShareText'), app.indexOf('    // Estado inicial de la aplicación'));

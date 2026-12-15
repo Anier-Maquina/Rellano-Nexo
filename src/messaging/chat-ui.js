@@ -1,4 +1,6 @@
     // 6. Mensajes / Chat Vecinal
+    let newGroupSource = 'neighbors';
+
     function chatLastMessage(chat) {
       return chat.messages.reduce((latest, message) => {
         if (!latest) return message;
@@ -159,8 +161,10 @@
             <button type="button" role="menuitem" onclick="openChatInfo()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">${activeChat.isGroup ? 'Info. del grupo' : 'Ver contacto'}</button>
             <button type="button" role="menuitem" onclick="toggleChatSearch(true)" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Buscar</button>
             <button type="button" role="menuitem" onclick="toggleChatMute()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">${activeChat.muted ? 'Activar notificaciones' : 'Silenciar notificaciones'}</button>
-            <button type="button" role="menuitem" onclick="clearActiveChat()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Vaciar chat</button>
-            <button type="button" role="menuitem" onclick="deleteActiveChat()" class="w-full text-left px-4 py-2.5 text-rose-600 hover:bg-slate-50">${activeChat.isGroup ? 'Salir del grupo' : 'Eliminar chat'}</button>
+            ${activeChat.remoteId ? '' : `
+              <button type="button" role="menuitem" onclick="clearActiveChat()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Vaciar chat</button>
+              <button type="button" role="menuitem" onclick="deleteActiveChat()" class="w-full text-left px-4 py-2.5 text-rose-600 hover:bg-slate-50">${activeChat.isGroup ? 'Salir del grupo' : 'Eliminar chat'}</button>
+            `}
           </div>
         </div>
       `;
@@ -403,6 +407,10 @@
     function clearActiveChat() {
       const chat = activeChatObj();
       closeChatMenus();
+      if (chat.remoteId) {
+        showToast('Los chats directos y su historial se conservan permanentemente.');
+        return;
+      }
       if (!confirm('¿Vaciar este chat?')) return;
       chat.messages = [];
       renderChats();
@@ -412,6 +420,10 @@
     function deleteActiveChat() {
       const chat = activeChatObj();
       closeChatMenus();
+      if (chat.remoteId) {
+        showToast('Los chats directos y su historial se conservan permanentemente.');
+        return;
+      }
       if (!confirm(chat.isGroup ? `¿Salir del grupo “${chat.name}”?` : '¿Eliminar este chat?')) return;
       state.chats = state.chats.filter(c => c !== chat);
       showChatList();
@@ -498,38 +510,75 @@
 
     function openNewGroupDialog() {
       if (!requireDemoLogin()) return;
+      document.getElementById('new-group-name').value = '';
+      document.getElementById('new-group-error').classList.add('hidden');
+      setNewGroupSource('neighbors');
+      document.getElementById('new-group-dialog').showModal();
+      document.getElementById('new-group-name').focus();
+    }
+
+    function setNewGroupSource(source) {
+      if (!['neighbors', 'contacts'].includes(source)) return;
+      newGroupSource = source;
+      const neighborButton = document.getElementById('new-group-source-neighbors');
+      const contactButton = document.getElementById('new-group-source-contacts');
+      [[neighborButton, 'neighbors'], [contactButton, 'contacts']].forEach(([button, type]) => {
+        const selected = type === source;
+        button.setAttribute('aria-pressed', String(selected));
+        button.className = `flex-1 px-3 py-2 rounded-xl text-sm font-semibold ${selected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'}`;
+      });
+      renderNewGroupMembers();
+    }
+
+    function renderNewGroupMembers() {
       const members = document.getElementById('new-group-members');
       members.replaceChildren();
-      state.neighbors.forEach(neighbor => {
+      const contacts = new Map();
+      if (newGroupSource === 'neighbors') {
+        state.neighbors.forEach(neighbor => {
+          contacts.set(neighbor.remoteId, { id: neighbor.remoteId, name: neighbor.name, avatar: neighbor.avatar });
+        });
+      } else {
+        state.chats.filter(chat => !chat.isGroup).forEach(chat => {
+          const id = chat.remoteId || chat.id;
+          contacts.set(id, { id, name: chat.name, avatar: chat.avatar });
+        });
+      }
+      if (!contacts.size) {
+        const empty = document.createElement('p');
+        empty.className = 'px-2 py-3 text-sm text-slate-500';
+        empty.textContent = newGroupSource === 'neighbors' ? 'No tienes vecinos disponibles.' : 'No tienes chats directos disponibles.';
+        members.append(empty);
+        return;
+      }
+      contacts.forEach(contact => {
         const label = document.createElement('label');
         label.className = 'flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 text-sm text-slate-800 cursor-pointer';
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
-        checkbox.value = neighbor.name;
+        checkbox.value = contact.id;
+        checkbox.dataset.name = contact.name;
         checkbox.className = 'w-4 h-4 accent-teal-600';
         const avatar = document.createElement('img');
-        avatar.src = neighbor.avatar;
+        avatar.src = contact.avatar || '';
         avatar.alt = '';
         avatar.className = 'w-8 h-8 rounded-full object-cover';
         const text = document.createElement('span');
         text.className = 'min-w-0 truncate';
-        text.textContent = neighbor.name;
+        text.textContent = contact.name;
         label.append(checkbox, avatar, text);
         members.append(label);
       });
-      document.getElementById('new-group-name').value = '';
-      document.getElementById('new-group-error').classList.add('hidden');
-      document.getElementById('new-group-dialog').showModal();
-      document.getElementById('new-group-name').focus();
     }
 
     function createChatGroup(event) {
       event.preventDefault();
       const name = document.getElementById('new-group-name').value.trim();
-      const selected = Array.from(document.querySelectorAll('#new-group-members input:checked')).map(input => input.value);
+      const selected = Array.from(document.querySelectorAll('#new-group-members input:checked'))
+        .map(input => ({ id: input.value, name: input.dataset.name }));
       const error = document.getElementById('new-group-error');
       if (!name || !selected.length) {
-        error.textContent = !name ? 'Escribe un nombre para el grupo.' : 'Elige al menos un vecino para el grupo.';
+        error.textContent = !name ? 'Escribe un nombre para el grupo.' : 'Elige al menos una persona para el grupo.';
         error.classList.remove('hidden');
         return;
       }
@@ -544,7 +593,7 @@
         name,
         portal: 'Grupo vecinal',
         isGroup: true,
-        participants: [...selected, state.currentUser.name],
+        participants: [...selected.map(contact => contact.name), state.currentUser.name],
         messages: [
           { type: 'system', text: `${state.currentUser.name} creó el grupo “${name}”`, timestamp: Date.now() }
         ]

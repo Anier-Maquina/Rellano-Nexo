@@ -72,14 +72,30 @@ function refreshMessages() {
     try {
       await refreshBlockRelations();
       const revision = community.blockRevision;
-      let query = authClient.from('rellano_messages').select('id, sender_id, recipient_id, body, created_at, read_at, document_id, attachment_kind, attachment_path, attachment_name, attachment_mime, attachment_size, attachment_data, attachment_opened_at, attachment_expired_at');
-      query = community.messagesLoaded
-        ? query.gt('id', community.lastMessageId).order('id', { ascending: true }).limit(200)
-        : query.order('id', { ascending: false }).limit(500);
-      const { data, error } = await query;
-      if (error) throw error;
-      if (!state.currentUser.isLoggedIn || revision !== community.blockRevision) return;
-      const rows = community.messagesLoaded ? data : data.slice().reverse();
+      const fields = 'id, sender_id, recipient_id, body, created_at, read_at, document_id, attachment_kind, attachment_path, attachment_name, attachment_mime, attachment_size, attachment_data, attachment_opened_at, attachment_expired_at';
+      let rows;
+      if (community.messagesLoaded) {
+        const { data, error } = await authClient.from('rellano_messages').select(fields)
+          .gt('id', community.lastMessageId).order('id', { ascending: true }).limit(200);
+        if (error) throw error;
+        if (!state.currentUser.isLoggedIn || revision !== community.blockRevision) return;
+        rows = data;
+      } else {
+        const pageSize = 500;
+        let beforeId = null;
+        rows = [];
+        while (true) {
+          let query = authClient.from('rellano_messages').select(fields);
+          if (beforeId !== null) query = query.lt('id', beforeId);
+          const { data, error } = await query.order('id', { ascending: false }).limit(pageSize);
+          if (error) throw error;
+          if (!state.currentUser.isLoggedIn || revision !== community.blockRevision) return;
+          rows.push(...data);
+          if (data.length < pageSize) break;
+          beforeId = data[data.length - 1].id;
+        }
+        rows.reverse();
+      }
       const added = mergeMessages(rows, community.messagesLoaded);
       community.messagesLoaded = true;
       const changed = await refreshAttachmentStates();

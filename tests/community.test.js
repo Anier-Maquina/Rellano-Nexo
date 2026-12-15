@@ -12,6 +12,7 @@ function setup() {
       this.children = [];
       this.textContent = '';
       this.value = '';
+      this.dataset = {};
       this.classList = { toggle() {}, add() {}, remove() {} };
     }
     append(...children) { this.children.push(...children); }
@@ -42,7 +43,7 @@ function setup() {
       rpc: async (name, args) => { calls.push({ name, args }); return { error: null }; }
     }
   });
-  for (const file of ['social/community-state.js', 'social/social.js', 'messaging/direct-messages.js', 'community/board.js']) {
+  for (const file of ['social/community-state.js', 'messaging/direct-messages.js', 'social/social.js', 'community/board.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8'), context);
   }
   vm.runInContext('refreshCommunity = async () => {}; refreshMessages = async () => {};', context);
@@ -91,7 +92,7 @@ test('board combines visible posts and documents, with removal only for the auth
   assert.equal(otherCard.children[1].children.some(button => button.textContent === 'Eliminar'), false);
 });
 
-test('only group administrators see and can respond to pending requests', () => {
+test('only group administrators see pending requests and can accept or remove them', () => {
   const { context, document } = setup();
   const groups = vm.runInContext('interestGroups', context);
   const community = vm.runInContext('community', context);
@@ -101,15 +102,121 @@ test('only group administrators see and can respond to pending requests', () => 
   groups.mineOnly = true;
   context.renderInterestGroups();
   const adminCard = document.getElementById('interest-groups').children[0];
-  const request = adminCard.children.find(child => child.children.some(item => item.textContent === 'Aceptar'));
-  assert.ok(request);
-  assert.ok(request.children.some(item => item.textContent === 'Rechazar'));
+  const requestsButton = adminCard.children.find(child => child.textContent.startsWith('Solicitudes de entrada'));
+  assert.ok(requestsButton);
+  requestsButton.click();
+  const updatedAdminCard = document.getElementById('interest-groups').children[0];
+  const requestList = updatedAdminCard.children.find(child => child.className === 'space-y-2');
+  assert.ok(requestList);
+  const request = requestList.children[0];
+  assert.equal(request.children[0].tag, 'img');
+  assert.equal(request.children[1].textContent, 'Vecina');
+  assert.deepEqual(request.children.slice(2).map(button => button.textContent), ['Aceptar', 'Eliminar']);
   groups.mineOnly = false;
   context.state.currentUser.id = 'neighbor';
   context.renderInterestGroups();
   const memberCard = document.getElementById('interest-groups').children[0];
   assert.ok(memberCard.children.some(child => child.textContent === 'Solicitud pendiente de aprobación'));
   assert.ok(!memberCard.children.some(child => child.textContent === 'Solicitudes de entrada'));
+});
+
+test('accepted friends always have a direct chat contact', async () => {
+  const { context, community } = setup();
+  context.renderSocial = () => {};
+  context.renderDocumentRecipients = () => {};
+  context.authClient.from = table => ({
+    select() { return this; },
+    order() { return this; },
+    async limit() {
+      return table === 'rellano_profiles'
+        ? { data: [{ id: 'friend', display_name: 'Vecina', portal: 'A', avatar_path: null }], error: null }
+        : { data: [{ requester_id: 'me', addressee_id: 'friend', status: 'accepted' }], error: null };
+    }
+  });
+  await context.refreshSocial();
+  assert.equal(context.state.chats.length, 1);
+  assert.equal(context.state.chats[0].id, 'u-friend');
+  assert.equal(context.state.chats[0].name, 'Vecina');
+  assert.deepEqual(Array.from(community.friendships, friendship => friendship.status), ['accepted']);
+});
+
+test('new chat groups can select either neighbors or existing chat contacts', async () => {
+  const { context, document } = setup();
+  document.addEventListener = () => {};
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'messaging', 'chat-ui.js'), 'utf8'), context);
+  context.state.neighbors = [{ remoteId: 'neighbor-id', name: 'Vecina', avatar: 'neighbor-avatar' }];
+  context.state.chats = [
+    { id: 'u-contact', remoteId: 'contact-id', name: 'Contacto', avatar: 'contact-avatar' },
+    { id: 'group-existing', isGroup: true, name: 'Grupo existente' }
+  ];
+
+  context.setNewGroupSource('neighbors');
+  const neighborCheckbox = document.getElementById('new-group-members').children[0].children[0];
+  assert.equal(neighborCheckbox.value, 'neighbor-id');
+  context.setNewGroupSource('contacts');
+  const contactCheckbox = document.getElementById('new-group-members').children[0].children[0];
+  assert.equal(contactCheckbox.value, 'contact-id');
+
+  document.getElementById('new-group-name').value = 'Grupo nuevo';
+  document.querySelectorAll = () => [contactCheckbox];
+  document.getElementById('new-group-dialog').close = () => {};
+  document.getElementById('chat-input').focus = () => {};
+  context.renderChats = () => {};
+  context.lucide = { createIcons() {} };
+  await context.createChatGroup({ preventDefault() {} });
+  const created = context.state.chats.find(chat => chat.name === 'Grupo nuevo');
+  assert.deepEqual(Array.from(created.participants), ['Contacto', 'Yo']);
+});
+
+test('direct chats cannot be cleared or removed', () => {
+  const { context } = setup();
+  context.document.addEventListener = () => {};
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'messaging', 'chat-ui.js'), 'utf8'), context);
+  const chat = { id: 'u-friend', remoteId: 'friend', messages: [{ text: 'Hola' }] };
+  context.state.chats = [chat];
+  context.state.activeChatId = chat.id;
+  context.closeChatMenus = () => {};
+  context.renderChats = () => {};
+  context.showChatList = () => {};
+  context.confirm = () => true;
+  context.clearActiveChat();
+  context.deleteActiveChat();
+  assert.deepEqual(chat.messages.map(message => message.text), ['Hola']);
+  assert.deepEqual(context.state.chats, [chat]);
+});
+
+test('message history loads every page in chronological order', async () => {
+  const { context, community } = setup();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'messaging', 'direct-messages.js'), 'utf8'), context);
+  const orderedRows = Array.from({ length: 501 }, (_, index) => {
+    const id = 501 - index;
+    return { id, sender_id: 'friend', recipient_id: 'me', body: `Mensaje ${id}`, created_at: new Date(id * 1000).toISOString(), read_at: null };
+  });
+  const cursors = [];
+  context.authClient.rpc = async name => name === 'rellano_block_relations'
+    ? { data: [], error: null }
+    : { error: null };
+  context.authClient.from = () => ({
+    select() { return this; },
+    order() { return this; },
+    lt(field, value) {
+      assert.equal(field, 'id');
+      cursors.push(value);
+      return this;
+    },
+    async limit(size) {
+      const start = cursors.length ? 500 : 0;
+      return { data: orderedRows.slice(start, start + size), error: null };
+    }
+  });
+  context.refreshAttachmentStates = async () => false;
+  await context.refreshMessages();
+  const messages = context.state.chats[0].messages;
+  assert.deepEqual(cursors, [2]);
+  assert.equal(messages.length, 501);
+  assert.equal(messages[0].text, 'Mensaje 1');
+  assert.equal(messages[messages.length - 1].text, 'Mensaje 501');
+  assert.equal(community.messagesLoaded, true);
 });
 
 test('group panel: non-members can view or join, only approved members can post, admin sets privacy', () => {

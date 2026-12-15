@@ -24,11 +24,13 @@ test('dual feed enforces membership, accepted connections and blocking', {
       );
       create table storage.objects (bucket_id text, name text);
       alter table storage.objects enable row level security;
+      grant select, insert, delete on storage.objects to authenticated;
       create function storage.foldername(text) returns text[] language sql immutable
         as $$ select string_to_array($1, '/') $$;
     `);
     for (const filename of ['trastero_supabase.sql', 'comunidad_supabase.sql', 'comunidad_documentos_migracion.sql',
-      'grupos_interes_supabase.sql', 'comunidades_vecinales_supabase.sql', 'feed_dual_supabase.sql']) {
+      'grupos_interes_supabase.sql', 'comunidades_vecinales_supabase.sql', 'feed_dual_supabase.sql',
+      'feed_interacciones_migracion.sql']) {
       await db.exec(fs.readFileSync(path.join(__dirname, '..', filename), 'utf8'));
     }
 
@@ -61,16 +63,49 @@ test('dual feed enforces membership, accepted connections and blocking', {
     await address('Calle Uno 1', 'create');
     const buildingA = await residence();
     await publish('public', 'publico-a');
-    await publish('community', 'privado-a', buildingA.building_id);
+    const imagePath = `${users[0]}/00000000-0000-0000-0000-000000000001.jpg`;
+    await assert.rejects(db.query(
+      `insert into public.rellano_feed_posts (visibility, body, community_id, image_path)
+       values ('community', 'Foto sin subir', $1, $2)`,
+      [buildingA.building_id, imagePath]));
+    await assert.rejects(db.query(
+      `insert into public.rellano_feed_posts (visibility, body, community_id, text_on_image)
+       values ('community', 'Texto sin foto', $1, true)`,
+      [buildingA.building_id]));
+    await db.query('insert into storage.objects (bucket_id, name) values ($1, $2)', ['rellano-feed-media', imagePath]);
+    const imagePost = (await db.query(
+      `insert into public.rellano_feed_posts (visibility, body, community_id, image_path)
+       values ('community', 'foto vecinal', $1, $2) returning id`,
+      [buildingA.building_id, imagePath])).rows[0];
+    assert.ok(imagePost.id);
+    assert.equal((await db.query(
+      'delete from storage.objects where bucket_id = $1 and name = $2 returning name',
+      ['rellano-feed-media', imagePath])).rows.length, 0);
+    const communityPost = (await publish('community', 'privado-a', buildingA.building_id)).rows[0];
+    await db.query('insert into public.rellano_feed_post_likes (post_id) values ($1)', [communityPost.id]);
+    await db.query('insert into public.rellano_feed_comments (post_id, body) values ($1, $2)', [communityPost.id, 'Comentario persistente']);
     await login(users[1]);
     await address('Calle Uno 1', 'join', buildingA.invitation_code);
+    assert.equal((await db.query(
+      'select name from storage.objects where bucket_id = $1 and name = $2',
+      ['rellano-feed-media', imagePath])).rows[0].name, imagePath);
     await publish('public', 'publico-b');
     await publish('community', 'privado-b', buildingA.building_id);
+    assert.equal((await db.query(
+      'select user_id from public.rellano_feed_post_likes where post_id = $1', [communityPost.id])).rows[0].user_id, users[0]);
+    assert.equal((await db.query(
+      'select body from public.rellano_feed_comments where post_id = $1 order by created_at, id', [communityPost.id])).rows[0].body,
+    'Comentario persistente');
+    assert.equal((await db.query(
+      'delete from public.rellano_feed_post_likes where post_id = $1 and user_id = $2 returning post_id',
+      [communityPost.id, users[0]])).rows.length, 0);
     await login(users[2]);
     await address('Calle Dos 2', 'create');
     const buildingB = await residence();
     await publish('public', 'publico-c');
     await publish('community', 'privado-c', buildingB.building_id);
+    assert.equal((await db.query(
+      'select post_id from public.rellano_feed_post_likes where post_id = $1', [communityPost.id])).rows.length, 0);
     for (const index of [3, 4, 5]) {
       await login(users[index]);
       await publish('public', `publico-${String.fromCharCode(97 + index)}`);
@@ -84,10 +119,15 @@ test('dual feed enforces membership, accepted connections and blocking', {
     await publish('community', 'privado-g', (await residence()).building_id);
 
     await login(users[0]);
+    assert.equal((await db.query(
+      'select user_id from public.rellano_feed_post_likes where post_id = $1', [communityPost.id])).rows[0].user_id, users[0]);
+    assert.equal((await db.query(
+      'select body from public.rellano_feed_comments where post_id = $1', [communityPost.id])).rows[0].body,
+    'Comentario persistente');
     assert.deepEqual(await bodies('public'), [
       'publico-a', 'publico-b', 'publico-c', 'publico-d', 'publico-e', 'publico-f'
     ]);
-    assert.deepEqual(await bodies('community'), ['privado-a', 'privado-b']);
+    assert.deepEqual(await bodies('community'), ['foto vecinal', 'privado-a', 'privado-b']);
     const authors = (await db.query('select public.rellano_feed_public_authors() as id')).rows.map(row => row.id);
     assert.equal(authors.includes(users[6]), false);
     assert.equal((await db.query('select * from public.rellano_friendships')).rows.length, 2);
@@ -121,7 +161,7 @@ test('dual feed enforces membership, accepted connections and blocking', {
     assert.deepEqual(await bodies('public'), [
       'publico-a', 'publico-c', 'publico-d', 'publico-e', 'publico-f'
     ]);
-    assert.deepEqual(await bodies('community'), ['privado-a']);
+    assert.deepEqual(await bodies('community'), ['foto vecinal', 'privado-a']);
     await db.exec('reset role');
     await db.query('delete from public.rellano_user_blocks');
     await db.query('insert into public.rellano_user_blocks values ($1, $2)', [users[1], users[2]]);

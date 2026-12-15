@@ -1,3 +1,7 @@
+    const expandedCommentPostIds = new Set();
+    const busyPostInteractions = new Set();
+    let communityFeedLoading = null;
+
     // 2. Historias de Vecinos
     function renderStories() {
       const container = document.getElementById('stories-container');
@@ -31,7 +35,15 @@
       const feed = document.getElementById('posts-feed');
       const query = state.searchQuery.toLowerCase().trim();
 
-      const filteredPosts = state.posts.filter(p => 
+      const chronologicalPosts = state.posts.slice().sort((a, b) => {
+        const timeA = Date.parse(a.createdAt || a.created_at || '');
+        const timeB = Date.parse(b.createdAt || b.created_at || '');
+        if (Number.isFinite(timeA) && Number.isFinite(timeB)) return timeB - timeA;
+        if (Number.isFinite(timeA)) return -1;
+        if (Number.isFinite(timeB)) return 1;
+        return state.posts.indexOf(a) - state.posts.indexOf(b);
+      });
+      const filteredPosts = chronologicalPosts.filter(p =>
         !query || 
         p.content.toLowerCase().includes(query) || 
         p.author.toLowerCase().includes(query) ||
@@ -41,8 +53,8 @@
       if (filteredPosts.length === 0) {
         feed.innerHTML = `
           <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/70">
-            <p class="text-sm font-semibold text-slate-700">No se encontraron publicaciones para "${state.searchQuery}"</p>
-            <button onclick="clearSearch()" class="mt-2 text-xs font-semibold text-brand-600 hover:underline">Limpiar búsqueda</button>
+            <p class="text-sm font-semibold text-slate-700">${query ? `No se encontraron publicaciones para "${escapeHtml(state.searchQuery)}"` : 'Todavía no hay publicaciones en tu comunidad.'}</p>
+            ${query ? '<button onclick="clearSearch()" class="mt-2 text-xs font-semibold text-brand-600 hover:underline">Limpiar búsqueda</button>' : ''}
           </div>
         `;
         return;
@@ -56,19 +68,20 @@
       };
 
       feed.innerHTML = filteredPosts.map((post, index) => {
+        const safePostId = escapeHtml(post.id);
         let imagesHtml = '';
         if (!post.textOnImage && post.images && post.images.length > 0) {
           if (post.images.length === 1) {
             imagesHtml = `
               <div class="mt-3 rounded-xl overflow-hidden border border-slate-100">
-                <img src="${post.images[0]}" alt="Foto publicación" class="w-full h-60 object-cover" />
+                <img src="${escapeHtml(post.images[0])}" alt="Foto publicación" class="w-full h-60 object-cover" />
               </div>
             `;
           } else {
             imagesHtml = `
               <div class="mt-3 grid grid-cols-3 gap-2 rounded-xl overflow-hidden">
                 ${post.images.map(img => `
-                  <img src="${img}" alt="Galería vecinal" class="w-full h-28 sm:h-36 object-cover rounded-lg hover:opacity-95 transition-opacity" />
+                  <img src="${escapeHtml(img)}" alt="Galería vecinal" class="w-full h-28 sm:h-36 object-cover rounded-lg hover:opacity-95 transition-opacity" />
                 `).join('')}
               </div>
             `;
@@ -78,8 +91,8 @@
         const badgeClass = categoryColors[post.category] || 'bg-slate-100 text-slate-700';
         const safeContent = escapeHtml(post.content);
         const postContent = post.textOnImage || post.backgroundColor
-          ? `<div class="mt-3 relative min-h-[15rem] rounded-xl overflow-hidden flex items-center justify-center p-6" style="background-color:${post.backgroundColor || '#334155'}">
-               ${post.textOnImage ? `<img src="${post.images[0]}" alt="Foto de la publicación" class="absolute inset-0 w-full h-full object-cover" /><div class="absolute inset-0 bg-black/50"></div>` : ''}
+          ? `<div class="mt-3 relative min-h-[15rem] rounded-xl overflow-hidden flex items-center justify-center p-6" style="background-color:${escapeHtml(post.backgroundColor || '#334155')}">
+               ${post.textOnImage ? `<img src="${escapeHtml(post.images[0])}" alt="Foto de la publicación" class="absolute inset-0 w-full h-full object-cover" /><div class="absolute inset-0 bg-black/50"></div>` : ''}
                <p translate="no" class="relative text-white text-center text-lg font-semibold leading-relaxed whitespace-pre-wrap break-words max-w-full">${safeContent}</p>
              </div>`
           : `<p translate="no" class="mt-3 text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">${safeContent}</p>`;
@@ -89,14 +102,14 @@
             <!-- Cabecera del Post -->
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-3">
-                <img src="${post.avatar}" alt="${escapeHtml(post.author)}" class="w-10 h-10 rounded-full object-cover border border-slate-200" />
+                <img src="${escapeHtml(post.avatar)}" alt="${escapeHtml(post.author)}" class="w-10 h-10 rounded-full object-cover border border-slate-200" />
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
                     <h3 translate="no" class="text-sm font-bold text-slate-900">${escapeHtml(post.author)}</h3>
-                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}">${post.category}</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}">${escapeHtml(post.category)}</span>
                   </div>
                   <div class="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
-                    <span>${post.time}</span>
+                    <span>${escapeHtml(post.time)}</span>
                     <span>·</span>
                     <span>${escapeHtml(post.role)}</span>
                     <span>·</span>
@@ -127,41 +140,42 @@
                   </span>
                 </span>
                 <span class="font-medium text-slate-600">${post.likes}</span>
-                <span class="hidden sm:inline text-slate-400">· ${post.likedNames}</span>
+                <span class="hidden sm:inline text-slate-400">· ${escapeHtml(post.likedNames)}</span>
               </div>
-              <button onclick="toggleComments('${post.id}')" class="hover:underline text-slate-500">
+              <button onclick="toggleComments('${safePostId}')" aria-controls="comments-box-${safePostId}" aria-expanded="${expandedCommentPostIds.has(post.id)}" class="hover:underline text-slate-500">
                 ${post.comments.length} ${post.comments.length === 1 ? 'comentario' : 'comentarios'}
               </button>
             </div>
 
             <!-- Botones de Acción -->
             <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-3 gap-1">
-              <button onclick="toggleLike('${post.id}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${post.likedByMe ? 'text-brand-600 bg-brand-50/70' : 'text-slate-600 hover:bg-slate-50'}">
+              <button onclick="toggleLike('${safePostId}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${post.likedByMe ? 'text-brand-600 bg-brand-50/70' : 'text-slate-600 hover:bg-slate-50'}">
                 <i data-lucide="thumbs-up" class="w-4 h-4 ${post.likedByMe ? 'fill-brand-600' : ''}"></i>
                 <span>Me gusta</span>
               </button>
-              <button onclick="focusCommentInput('${post.id}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+              <button onclick="focusCommentInput('${safePostId}')" aria-controls="comments-box-${safePostId}" aria-expanded="${expandedCommentPostIds.has(post.id)}" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
                 <span>Comentar</span>
               </button>
-              <button onclick="sharePost('${post.id}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+              <button onclick="sharePost('${safePostId}')" class="flex items-center justify-center gap-2 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
                 <i data-lucide="share-2" class="w-4 h-4"></i>
                 <span>Compartir</span>
               </button>
             </div>
 
             <!-- Sección de Comentarios -->
-            <div id="comments-box-${post.id}" class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+            <div id="comments-box-${safePostId}" class="${expandedCommentPostIds.has(post.id) ? 'mt-3 pt-3 border-t border-slate-100 space-y-2.5' : 'hidden'}">
               ${post.comments.map(c => `
                 <div class="bg-slate-50 rounded-xl px-3 py-2 text-xs">
                   <span translate="no" class="font-bold text-slate-800">${escapeHtml(c.author)}: </span>
                   <span translate="no" class="text-slate-600">${escapeHtml(c.text)}</span>
                 </div>
               `).join('')}
-              <form onsubmit="addComment(event, '${post.id}')" class="flex items-center gap-2 pt-1">
+              <form onsubmit="addComment(event, '${safePostId}')" class="flex items-center gap-2 pt-1">
                 <input 
                   type="text" 
-                  id="comment-input-${post.id}"
+                  id="comment-input-${safePostId}"
+                  maxlength="500"
                   placeholder="Escribe un comentario..." 
                   class="flex-1 bg-slate-100 focus:bg-white border border-transparent focus:border-brand-500 rounded-xl px-3 py-2 text-xs outline-none transition-all"
                 />
@@ -190,6 +204,139 @@
         feed.querySelectorAll('[data-ad-publish]').forEach(button => { button.disabled = true; });
         feed.querySelectorAll('.sponsor-items').forEach(carousel => { carousel.textContent = 'No se pudo cargar la publicidad. Recarga la página.'; });
       }
+    }
+
+    async function loadCommunityFeed() {
+      if (!state.currentUser.isLoggedIn || !authClient) return false;
+      if (communityFeedLoading) return communityFeedLoading;
+      const userId = state.currentUser.id;
+      const status = document.getElementById('community-feed-status');
+      communityFeedLoading = (async () => {
+        status.textContent = 'Cargando publicaciones…';
+        try {
+          const { data: communityId, error: communityError } = await authClient.rpc('rellano_feed_current_community');
+          if (communityError) throw communityError;
+          if (!state.currentUser.isLoggedIn || state.currentUser.id !== userId) return false;
+          if (!communityId) {
+            state.posts = [];
+            renderPosts();
+            status.textContent = 'Completa y verifica tu domicilio para ver las publicaciones de tu comunidad.';
+            return false;
+          }
+          const { data, error } = await authClient.from('rellano_feed_posts')
+            .select('id, author_id, body, created_at, category, image_path, background_color, text_on_image')
+            .eq('visibility', 'community')
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(50);
+          if (error) throw error;
+          const authorIds = [...new Set(data.map(post => post.author_id))];
+          let profilesById = new Map();
+          if (authorIds.length) {
+            const profiles = await authClient.from('rellano_profiles')
+              .select('id, display_name, portal, avatar_path')
+              .in('id', authorIds);
+            if (profiles.error) throw profiles.error;
+            profilesById = new Map(profiles.data.map(profile => [profile.id, profile]));
+          }
+          const imagePaths = data.map(post => post.image_path).filter(Boolean);
+          const imageUrlsByPath = new Map();
+          if (imagePaths.length) {
+            const images = await authClient.storage.from('rellano-feed-media').createSignedUrls(imagePaths, 3600);
+            if (images.error) throw images.error;
+            images.data.forEach(image => {
+              if (image.error || !image.signedUrl) throw image.error || new Error('No se pudo abrir una imagen.');
+              imageUrlsByPath.set(image.path, image.signedUrl);
+            });
+            if (imagePaths.some(path => !imageUrlsByPath.has(path))) throw new Error('No se pudieron firmar todas las imágenes.');
+          }
+          if (!state.currentUser.isLoggedIn || state.currentUser.id !== userId) return false;
+          state.posts = data.map(post => {
+            const profile = profilesById.get(post.author_id);
+            const avatar = profile?.avatar_path
+              ? authClient.storage.from('rellano-avatars').getPublicUrl(profile.avatar_path).data.publicUrl
+              : post.author_id === userId ? state.currentUser.avatar
+                : typeof cmAvatar === 'function' ? cmAvatar(post.author_id) : '';
+            return {
+              id: post.id,
+              author: profile?.display_name || (post.author_id === userId ? state.currentUser.name : 'Vecino'),
+              role: profile?.portal || '',
+              avatar,
+              time: new Date(post.created_at).toLocaleString(document.documentElement.lang || 'es'),
+              createdAt: post.created_at,
+              category: post.category || 'Aviso',
+              content: post.body,
+              images: post.image_path ? [imageUrlsByPath.get(post.image_path)] : [],
+              textOnImage: post.text_on_image,
+              backgroundColor: post.background_color || '',
+              likes: 0,
+              likedByMe: false,
+              likedNames: '',
+              comments: []
+            };
+          });
+          await loadFeedPostInteractions();
+          if (!state.currentUser.isLoggedIn || state.currentUser.id !== userId) return false;
+          renderPosts();
+          status.textContent = data.length ? `${data.length} publicaciones recientes de tu comunidad.` : 'Todavía no hay publicaciones en tu comunidad.';
+          return true;
+        } catch (error) {
+          console.error('No se pudieron cargar las publicaciones:', error);
+          if (state.currentUser.isLoggedIn && state.currentUser.id === userId) {
+            state.posts = [];
+            renderPosts();
+            status.textContent = 'No se pudieron cargar las publicaciones. Comprueba la conexión y la configuración de Supabase.';
+          }
+          return false;
+        } finally {
+          communityFeedLoading = null;
+        }
+      })();
+      return communityFeedLoading;
+    }
+
+    async function loadFeedPostInteractions() {
+      if (!state.posts.length) return;
+      const postIds = state.posts.map(post => post.id);
+      const [likesResult, commentsResult] = await Promise.all([
+        authClient.from('rellano_feed_post_likes').select('post_id, user_id').in('post_id', postIds),
+        authClient.from('rellano_feed_comments')
+          .select('id, post_id, author_id, body, created_at')
+          .in('post_id', postIds)
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
+      ]);
+      if (likesResult.error) throw likesResult.error;
+      if (commentsResult.error) throw commentsResult.error;
+      const profileIds = [...new Set([
+        ...likesResult.data.map(like => like.user_id),
+        ...commentsResult.data.map(comment => comment.author_id)
+      ])];
+      let profilesById = new Map();
+      if (profileIds.length) {
+        const { data, error } = await authClient.from('rellano_profiles')
+          .select('id, display_name')
+          .in('id', profileIds);
+        if (error) throw error;
+        profilesById = new Map(data.map(profile => [profile.id, profile]));
+      }
+      state.posts.forEach(post => {
+        const likes = likesResult.data.filter(like => like.post_id === post.id);
+        post.likes = likes.length;
+        post.likedByMe = likes.some(like => like.user_id === state.currentUser.id);
+        post.likedNames = likes
+          .map(like => like.user_id === state.currentUser.id ? 'Tú' : profilesById.get(like.user_id)?.display_name)
+          .filter(Boolean)
+          .join(', ');
+        post.comments = commentsResult.data
+          .filter(comment => comment.post_id === post.id)
+          .map(comment => ({
+            author: profilesById.get(comment.author_id)?.display_name
+              || (comment.author_id === state.currentUser.id ? state.currentUser.name : 'Vecino'),
+            text: comment.body,
+            createdAt: comment.created_at
+          }));
+      });
     }
 
     /** @param {'community'|'public'} scope */
@@ -276,6 +423,26 @@
       }
     }
 
+    async function encodeComposerImage() {
+      if (!state.composerImage) return null;
+      const image = new Image();
+      image.src = state.composerImage;
+      await image.decode();
+      const maxSide = 960;
+      const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('No se pudo procesar la imagen.');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const imageBlob = await new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No se pudo procesar la imagen.')), 'image/jpeg', 0.75);
+      });
+      if (imageBlob.size > 1048576) throw new Error('La imagen ocupa demasiado. Elige otra foto.');
+      return imageBlob;
+    }
+
     // Publicar nuevo post
     function toggleComposer() {
       const panel = document.getElementById('composer-panel');
@@ -337,7 +504,7 @@
       updateComposerBackground();
     }
 
-    function publishPost() {
+    async function publishPost() {
       if (!state.currentUser.isLoggedIn) {
         openAuthModal('login');
         showToast('Inicia sesión para publicar en el muro');
@@ -351,65 +518,151 @@
         showToast('Escribe un mensaje antes de publicar');
         return;
       }
-
-      const newPost = {
-        id: 'p' + Date.now(),
-        author: state.currentUser.name,
-        role: state.currentUser.portal,
-        avatar: state.currentUser.avatar,
-        time: 'Ahora mismo',
-        category: category,
-        content: text,
-        images: state.composerImage ? [state.composerImage] : [],
-        textOnImage: Boolean(state.composerImage),
-        backgroundColor: state.composerColor,
-        likes: 1,
-        likedByMe: true,
-        likedNames: 'Tú',
-        comments: []
-      };
-
-      state.posts.unshift(newPost);
-      input.value = '';
-      state.composerImage = '';
-      removeComposerImage();
-      state.composerColor = '';
-      updateComposerBackground();
-      toggleComposer();
-      renderPosts();
-      lucide.createIcons();
-      showToast('¡Publicado en el muro de tu comunidad!');
+      if (text.length > 3000) {
+        showToast('La publicación no puede superar los 3000 caracteres.');
+        return;
+      }
+      if (!authClient) {
+        showToast('No se pudo conectar con Supabase. Inténtalo de nuevo.');
+        return;
+      }
+      const submit = document.getElementById('publish-post-btn');
+      if (submit.disabled) return;
+      submit.disabled = true;
+      let uploadedImagePath = null;
+      try {
+        const imageBlob = await encodeComposerImage();
+        const { data: communityId, error: communityError } = await authClient.rpc('rellano_feed_current_community');
+        if (communityError) throw communityError;
+        if (!communityId) {
+          throw new Error('Completa y verifica tu domicilio antes de publicar en tu comunidad.');
+        }
+        if (imageBlob) {
+          uploadedImagePath = `${state.currentUser.id}/${crypto.randomUUID()}.jpg`;
+          const { error: uploadError } = await authClient.storage.from('rellano-feed-media')
+            .upload(uploadedImagePath, imageBlob, { contentType: 'image/jpeg' });
+          if (uploadError) throw uploadError;
+        }
+        const { error } = await authClient.from('rellano_feed_posts').insert({
+          community_id: communityId,
+          visibility: 'community',
+          body: text,
+          category,
+          image_path: uploadedImagePath,
+          background_color: state.composerColor || null,
+          text_on_image: Boolean(uploadedImagePath)
+        });
+        if (error) throw error;
+        uploadedImagePath = null;
+        input.value = '';
+        removeComposerImage();
+        state.composerColor = '';
+        updateComposerBackground();
+        if (!document.getElementById('composer-panel').classList.contains('hidden')) toggleComposer();
+        if (communityFeedLoading) await communityFeedLoading;
+        await loadCommunityFeed();
+        lucide.createIcons();
+        showToast('¡Publicado en el muro de tu comunidad!');
+      } catch (error) {
+        console.error('No se pudo publicar en el muro:', error);
+        if (uploadedImagePath) {
+          try {
+            const { error: cleanupError } = await authClient.storage.from('rellano-feed-media').remove([uploadedImagePath]);
+            if (cleanupError) console.error('No se pudo limpiar la imagen que no se publicó:', cleanupError);
+          } catch (cleanupError) {
+            console.error('No se pudo limpiar la imagen que no se publicó:', cleanupError);
+          }
+        }
+        const status = document.getElementById('community-feed-status');
+        const message = typeof error.message === 'string' ? error.message : '';
+        status.textContent = /^(Completa y verifica|No se pudo procesar la imagen|La imagen ocupa demasiado)/.test(message)
+          ? message
+          : 'No se pudo publicar. Comprueba la conexión y la configuración de Supabase.';
+        showToast('No se pudo publicar en el muro.');
+      } finally {
+        submit.disabled = false;
+      }
     }
 
     // Likes y Comentarios
-    function toggleLike(postId) {
+    async function toggleLike(postId) {
       const post = state.posts.find(p => p.id === postId);
-      if (!post) return;
-      post.likedByMe = !post.likedByMe;
-      post.likes += post.likedByMe ? 1 : -1;
+      if (!post || busyPostInteractions.has(`like:${postId}`)) return;
+      if (!state.currentUser.isLoggedIn) {
+        openAuthModal('login');
+        return;
+      }
+      if (!authClient) {
+        showToast('No se pudo conectar con Supabase. Inténtalo de nuevo.');
+        return;
+      }
+      busyPostInteractions.add(`like:${postId}`);
+      try {
+        const result = post.likedByMe
+          ? await authClient.from('rellano_feed_post_likes').delete()
+            .eq('post_id', postId).eq('user_id', state.currentUser.id)
+          : await authClient.from('rellano_feed_post_likes').insert({ post_id: postId });
+        if (result.error) throw result.error;
+        await loadFeedPostInteractions();
+        renderPosts();
+        lucide.createIcons();
+      } catch (error) {
+        console.error('No se pudo actualizar el «Me gusta»:', error);
+        showToast('No se pudo guardar tu «Me gusta». Inténtalo de nuevo.');
+      } finally {
+        busyPostInteractions.delete(`like:${postId}`);
+      }
+    }
+
+    function toggleComments(postId) {
+      if (expandedCommentPostIds.has(postId)) expandedCommentPostIds.delete(postId);
+      else expandedCommentPostIds.add(postId);
       renderPosts();
       lucide.createIcons();
     }
 
     function focusCommentInput(postId) {
+      if (!expandedCommentPostIds.has(postId)) {
+        expandedCommentPostIds.add(postId);
+        renderPosts();
+        lucide.createIcons();
+      }
       const input = document.getElementById(`comment-input-${postId}`);
       if (input) input.focus();
     }
 
-    function addComment(e, postId) {
+    async function addComment(e, postId) {
       e.preventDefault();
       const input = document.getElementById(`comment-input-${postId}`);
       const text = input.value.trim();
       if (!text) return;
-
       const post = state.posts.find(p => p.id === postId);
-      if (post) {
-        post.comments.push({
-          author: state.currentUser.isLoggedIn ? state.currentUser.name : 'Vecino Invitado',
-          text
-        });
+      if (!post || busyPostInteractions.has(`comment:${postId}`)) return;
+      if (!state.currentUser.isLoggedIn) {
+        openAuthModal('login');
+        return;
+      }
+      if (text.length > 500) {
+        showToast('El comentario no puede superar los 500 caracteres.');
+        return;
+      }
+      if (!authClient) {
+        showToast('No se pudo conectar con Supabase. Inténtalo de nuevo.');
+        return;
+      }
+      busyPostInteractions.add(`comment:${postId}`);
+      try {
+        const { error } = await authClient.from('rellano_feed_comments').insert({ post_id: postId, body: text });
+        if (error) throw error;
+        expandedCommentPostIds.add(postId);
+        await loadFeedPostInteractions();
         renderPosts();
         lucide.createIcons();
+      } catch (error) {
+        console.error('No se pudo guardar el comentario:', error);
+        showToast('No se pudo guardar el comentario. Inténtalo de nuevo.');
+      } finally {
+        busyPostInteractions.delete(`comment:${postId}`);
       }
     }
 

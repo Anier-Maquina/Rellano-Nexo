@@ -25,7 +25,7 @@ const community = {
   timers: [],
   busy: false
 };
-const interestGroups = { groups: [], members: [], loading: null, busy: false };
+const interestGroups = { groups: [], members: [], expandedRequests: new Set(), loading: null, busy: false };
 const communityDocsBucket = 'rellano-community-docs';
 const defaultNeighborAvatar = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#ccfbf1"/>'
@@ -200,12 +200,16 @@ async function initCommunity() {
     showToast('No se pudieron cargar los bloqueos. Comprueba la configuración de Supabase.');
   }
   await refreshSocial();
+  if (typeof loadCommunityFeed === 'function') await loadCommunityFeed();
   refreshMessages();
   refreshCommunity();
   community.timers = [
     setInterval(() => { if (!document.hidden) refreshMessages(); }, 6000),
     setInterval(() => { if (!document.hidden) refreshSocial(); }, 30000),
     setInterval(() => { if (!document.hidden) refreshCommunity(); }, 30000),
+    setInterval(() => {
+      if (!document.hidden && state.activeTab === 'inicio' && !document.querySelector('#posts-feed input:focus')) loadCommunityFeed();
+    }, 30000),
     setInterval(() => {
       if (!document.hidden && !document.getElementById('interest-groups-panel').classList.contains('hidden')) refreshInterestGroups();
     }, 30000)
